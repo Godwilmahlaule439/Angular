@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "@angular/cdk": "^20.2.3",
+    "@angular/common": "^20.3.0",
+    "@angular/core": "^20.3.0",
+    "@angular/forms": "^20.3.0",
+    "@angular/material": "^20.2.3",
+    "@angular/router": "^20.3.0",
+    "file-saver": "^2.0.5",
+    "pdfmake": "^0.2.20",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/file-saver": "^2.0.7",
+    "@types/pdfmake": "^0.2.11"
+  }
+}

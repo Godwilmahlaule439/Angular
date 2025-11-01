@@ -1,0 +1,43 @@
+/* You can add global styles to this file, and also import other style files */
+/*@import '@fortawesome/fontawesome-free/css/all.min.css';*/
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
+/* Theme variables for RunForRangers (used across components) */
+:root {
+  --rfr-primary: #10b981; /* emerald - primary CTA */
+  --rfr-primary-dark: #0ea573; /* slightly darker for hovers */
+  --rfr-accent: #aca885; /* khaki - secondary/accent */
+  --rfr-bg: #f8fafc;
+  --rfr-text: #1e293b;
+}
+
+/* Admin Navigation Layout Fix */
+/* Ensure content doesn't get hidden behind the fixed admin sidebar */
+.admin-layout {
+  margin-left: 280px;
+  width: calc(100% - 280px);
+  min-height: 100vh;
+  background-color: #f8fafc;
+  transition: margin-left 0.3s ease;
+}
+
+/* Alternative class names that might be used */
+.main-content {
+  margin-left: 280px;
+  width: calc(100% - 280px);
+  min-height: 100vh;
+  background-color: #f8fafc;
+}
+
+/* Responsive adjustments for admin layout */
+@media (max-width: 768px) {
+  .admin-layout,
+  .main-content {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+
