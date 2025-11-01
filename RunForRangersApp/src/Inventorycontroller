@@ -1,0 +1,417 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using RunForRangersAPI.Models;
+using RunForRangersAPI.View_Models;
+using RunForRangersAPI.Models.Iventory_Management_Models;
+using Microsoft.Extensions.Logging;
+using System;
+
+namespace RunForRangersAPI.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class InventoryController : ControllerBase
+    {
+        private readonly RunForRangersDBContext dBContext;
+        private readonly ILogger<InventoryController> _logger;
+
+        public InventoryController(RunForRangersDBContext dBContext, ILogger<InventoryController> logger)
+        {
+            this.dBContext = dBContext;
+            this._logger = logger;
+        }
+
+        // Create inventory
+        [HttpPost]
+        [Route("CreateInventory")]
+        public async Task<IActionResult> CreateInventory([FromBody] InventoryVM vm)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                // Check if the combination already exists
+                var existing = await dBContext.Inventory
+                    .FirstOrDefaultAsync(i => i.ProductId == vm.ProductId &&
+                                           i.ProductColorId == vm.ProductColorId &&
+                                           i.ProductSizeId == vm.ProductSizeId);
+                if (existing != null)
+                    return BadRequest("Inventory already exists for this product, color, and size combination.");
+
+                var record = new Inventory
+                {
+                    ProductId = vm.ProductId,
+                    ProductColorId = vm.ProductColorId,
+                    ProductSizeId = vm.ProductSizeId,
+                    Description = vm.Description,
+                    Quantity = vm.Quantity,
+                    ImageUrl = vm.ImageUrl,
+                    Date = DateTime.Now
+                };
+
+                await dBContext.Inventory.AddAsync(record);
+                await dBContext.SaveChangesAsync();
+
+                _logger.LogInformation("Inventory created for ProductId {ProductId}, ColourId {ColourId}, SizeId {SizeId} at {Time}",
+                    vm.ProductId, vm.ProductColorId, vm.ProductSizeId, DateTime.Now);
+                return Ok(new { message = "Inventory created successfully.", inventoryId = record.InventoryId });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating inventory for ProductId {ProductId}", vm?.ProductId);
+                return BadRequest("Error creating inventory: " + ex.Message);
+            }
+        }
+
+        // Receive stock
+        [HttpPost]
+        [Route("ReceiveStock")]
+        public async Task<IActionResult> ReceiveStock([FromBody] StockReceivedVM vm)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var inventory = await dBContext.Inventory
+                    .FirstOrDefaultAsync(i => i.ProductId == vm.ProductId &&
+                                           i.ProductColorId == vm.ProductColorId &&
+                                           i.ProductSizeId == vm.ProductSizeId);
+                if (inventory == null)
+                    return NotFound("Inventory record not found for this product, color, and size combination.");
+
+                inventory.Quantity += vm.Quantity;
+
+                var stockIn = new StockReceived
+                {
+                    InventoryId = inventory.InventoryId,
+                    ProductId = vm.ProductId,
+                    ProductColorId = vm.ProductColorId,
+                    ProductSizeId = vm.ProductSizeId,
+                    Quantity = vm.Quantity,
+                    Description = vm.Description,
+                    ImageUrl = vm.ImageUrl,
+                    Date = DateTime.Now
+                };
+
+                dBContext.StockReceived.Add(stockIn);
+                await dBContext.SaveChangesAsync();
+
+                _logger.LogInformation("Stock received for ProductId {ProductId}, ColourId {ColourId}, SizeId {SizeId}, Quantity {Quantity} at {Time}",
+                    vm.ProductId, vm.ProductColorId, vm.ProductSizeId, vm.Quantity, DateTime.Now);
+                return Ok(new { message = "Stock received and inventory updated.", newQuantity = inventory.Quantity });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error receiving stock for ProductId {ProductId}", vm?.ProductId);
+                return BadRequest("Error receiving stock: " + ex.Message);
+            }
+        }
+
+        // Update inventory
+        [HttpPut]
+        [Route("UpdateInventory/{inventoryId}")]
+        public async Task<IActionResult> UpdateInventory(int inventoryId, [FromBody] InventoryVM vm)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var item = await dBContext.Inventory.FindAsync(inventoryId);
+                if (item == null)
+                    return NotFound("Inventory item not found.");
+
+                item.Description = vm.Description;
+                item.Quantity = vm.Quantity;
+                item.ImageUrl = vm.ImageUrl;
+                item.Date = DateTime.Now;
+
+                await dBContext.SaveChangesAsync();
+                _logger.LogInformation("Inventory updated for InventoryId {InventoryId} at {Time}", inventoryId, DateTime.Now);
+                return Ok(new { message = "Inventory item updated.", updatedQuantity = item.Quantity });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating inventory for InventoryId {InventoryId}", inventoryId);
+                return BadRequest("Error updating inventory: " + ex.Message);
+            }
+        }
+
+        // Delete inventory
+        [HttpDelete]
+        [Route("DeleteInventory/{inventoryId}")]
+        public async Task<IActionResult> DeleteInventory(int inventoryId)
+        {
+            try
+            {
+                var item = await dBContext.Inventory.FindAsync(inventoryId);
+                if (item == null)
+                    return NotFound("Inventory item not found.");
+
+                dBContext.Inventory.Remove(item);
+                await dBContext.SaveChangesAsync();
+
+                _logger.LogInformation("Inventory deleted for InventoryId {InventoryId} at {Time}", inventoryId, DateTime.Now);
+                return Ok(new { message = "Inventory item deleted." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting inventory for InventoryId {InventoryId}", inventoryId);
+                return BadRequest("Error deleting inventory: " + ex.Message);
+            }
+        }
+
+        // Write off inventory
+        [HttpPost]
+        [Route("WriteOffInventory")]
+        public async Task<IActionResult> WriteOffInventory([FromBody] InventoryWriteOffVM vm)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var inventory = await dBContext.Inventory
+                    .FirstOrDefaultAsync(i => i.ProductId == vm.ProductId &&
+                                           i.ProductColorId == vm.ProductColorId &&
+                                           i.ProductSizeId == vm.ProductSizeId);
+                if (inventory == null)
+                    return NotFound("Inventory record not found for this product, color, and size combination.");
+
+                if (vm.Quantity > inventory.Quantity)
+                    return BadRequest("Cannot write off more than available stock.");
+
+                inventory.Quantity -= vm.Quantity;
+
+                var writeOff = new InventoryWriteOff
+                {
+                    InventoryId = inventory.InventoryId,
+                    ProductId = vm.ProductId,
+                    ProductColorId = vm.ProductColorId,
+                    ProductSizeId = vm.ProductSizeId,
+                    Quantity = vm.Quantity,
+                    Description = vm.Description,
+                    Date = DateTime.Now
+                };
+
+                dBContext.InventoryWriteOff.Add(writeOff);
+                await dBContext.SaveChangesAsync();
+
+                _logger.LogInformation("Inventory written off for ProductId {ProductId}, ColourId {ColourId}, SizeId {SizeId}, Quantity {Quantity} at {Time}",
+                    vm.ProductId, vm.ProductColorId, vm.ProductSizeId, vm.Quantity, DateTime.Now);
+                return Ok(new { message = "Inventory written off successfully.", newQuantity = inventory.Quantity });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error writing off inventory for ProductId {ProductId}", vm?.ProductId);
+                return BadRequest("Error writing off inventory: " + ex.Message);
+            }
+        }
+
+        // Stock take reconciliation
+        [HttpPost]
+        [Route("StockTake")]
+        public async Task<IActionResult> StockTake([FromBody] StockTakeVM vm)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var inventory = await dBContext.Inventory
+                    .FirstOrDefaultAsync(i => i.ProductId == vm.ProductId &&
+                                           i.ProductColorId == vm.ProductColorId &&
+                                           i.ProductSizeId == vm.ProductSizeId);
+                if (inventory == null)
+                    return NotFound("Inventory record not found for this product, color, and size combination.");
+
+                int previousQuantity = inventory.Quantity;
+                inventory.Quantity = vm.Quantity;
+                inventory.Date = DateTime.Now;
+
+                var stockTake = new StockTake
+                {
+                    InventoryId = inventory.InventoryId,
+                    ProductId = vm.ProductId,
+                    ProductColorId = vm.ProductColorId,
+                    ProductSizeId = vm.ProductSizeId,
+                    ProductName = vm.ProductName,
+                    Quantity = vm.Quantity,
+                    Description = vm.Description,
+                    ImageUrl = vm.ImageUrl,
+                    Date = DateTime.Now
+                };
+
+                dBContext.StockTake.Add(stockTake);
+                await dBContext.SaveChangesAsync();
+
+                int discrepancy = vm.Quantity - previousQuantity;
+                _logger.LogInformation("Stock take for ProductId {ProductId}, ColourId {ColourId}, SizeId {SizeId}: Updated to {Quantity}, Discrepancy {Discrepancy} at {Time}",
+                    vm.ProductId, vm.ProductColorId, vm.ProductSizeId, vm.Quantity, discrepancy, DateTime.Now);
+                return Ok(new { message = "Stock count reconciled successfully.", newQuantity = inventory.Quantity, discrepancy });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during stock take for ProductId {ProductId}", vm?.ProductId);
+                return BadRequest("Error during stock take: " + ex.Message);
+            }
+        }
+
+        // Get all inventory
+        [HttpGet]
+        [Route("GetAllInventory")]
+        public async Task<IActionResult> GetAllInventory()
+        {
+            try
+            {
+                var list = await dBContext.Inventory
+                    .Include(i => i.Product)
+                    .Include(i => i.ProductColor)
+                    .Include(i => i.ProductSize)
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                _logger.LogInformation("Fetched all inventory at {Time}", DateTime.Now);
+                return Ok(list);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching inventory");
+                return BadRequest("Error fetching inventory: " + ex.Message);
+            }
+        }
+
+        // Get all product colours
+        [HttpGet]
+        [Route("GetProductColours")]
+        public async Task<IActionResult> GetProductColours()
+        {
+            try
+            {
+                var productColours = await dBContext.ProductColor.ToListAsync();
+                _logger.LogInformation("Fetched all product colours at {Time}", DateTime.Now);
+                return Ok(productColours);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching product colours");
+                return BadRequest("Error fetching product colours: " + ex.Message);
+            }
+        }
+
+        // Get all product sizes
+        [HttpGet]
+        [Route("GetProductSizes")]
+        public async Task<IActionResult> GetProductSizes()
+        {
+            try
+            {
+                var productSizes = await dBContext.ProductSize.ToListAsync();
+                _logger.LogInformation("Fetched all product sizes at {Time}", DateTime.Now);
+                return Ok(productSizes);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching product sizes");
+                return BadRequest("Error fetching product sizes: " + ex.Message);
+            }
+        }
+
+
+        // ... (existing code remains unchanged)
+
+        [HttpGet]
+        [Route("GetStockTakeHistory")]
+        public async Task<IActionResult> GetStockTakeHistory()
+        {
+            try
+            {
+                var stockTakes = await dBContext.StockTake
+                    .Include(st => st.Inventory)
+                    .Include(st => st.ProductColor)
+                    .Include(st => st.ProductSize)
+                    .Select(st => new
+                    {
+                        StockTakeId = st.StockTakeId,
+                        ProductId = st.ProductId,
+                        ProductName = st.ProductName,
+                        ColourName = st.ProductColor.ColorName,
+                        SizeName = st.ProductSize.SizeName,
+                        Quantity = st.Quantity,
+                        Description = st.Description,
+                        ImageUrl = st.ImageUrl,
+                        Date = st.Date
+                    })
+                    .ToListAsync();
+
+                _logger.LogInformation("Fetched stock take history at {Time}", DateTime.Now);
+                return Ok(stockTakes);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching stock take history");
+                return BadRequest("Error fetching stock take history: " + ex.Message);
+            }
+        }
+
+        [HttpPost]
+        [Route("BulkStockTake")]
+        public async Task<IActionResult> BulkStockTake([FromBody] List<StockTakeVM> vms)
+        {
+            try
+            {
+                if (vms == null || !vms.Any() || !ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var results = new List<object>();
+                foreach (var vm in vms)
+                {
+                    var inventory = await dBContext.Inventory
+                        .FirstOrDefaultAsync(i => i.ProductId == vm.ProductId &&
+                                               i.ProductColorId == vm.ProductColorId &&
+                                               i.ProductSizeId == vm.ProductSizeId);
+                    if (inventory == null)
+                    {
+                        results.Add(new { message = $"Inventory not found for ProductId {vm.ProductId}, ColourId {vm.ProductColorId}, SizeId {vm.ProductSizeId}", success = false });
+                        continue;
+                    }
+
+                    int previousQuantity = inventory.Quantity;
+                    inventory.Quantity = vm.Quantity;
+                    inventory.Date = DateTime.Now;
+
+                    var stockTake = new StockTake
+                    {
+                        InventoryId = inventory.InventoryId,
+                        ProductId = vm.ProductId,
+                        ProductColorId = vm.ProductColorId,
+                        ProductSizeId = vm.ProductSizeId,
+                        ProductName = vm.ProductName,
+                        Quantity = vm.Quantity,
+                        Description = vm.Description,
+                        ImageUrl = vm.ImageUrl,
+                        Date = DateTime.Now
+                    };
+
+                    dBContext.StockTake.Add(stockTake);
+                    await dBContext.SaveChangesAsync();
+
+                    int discrepancy = vm.Quantity - previousQuantity;
+                    results.Add(new { message = "Stock count reconciled successfully.", newQuantity = inventory.Quantity, discrepancy, success = true });
+                    _logger.LogInformation("Bulk stock take for ProductId {ProductId}, ColourId {ColourId}, SizeId {SizeId}: Updated to {Quantity}, Discrepancy {Discrepancy} at {Time}",
+                        vm.ProductId, vm.ProductColorId, vm.ProductSizeId, vm.Quantity, discrepancy, DateTime.Now);
+                }
+
+                return Ok(results);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during bulk stock take");
+                return BadRequest("Error during bulk stock take: " + ex.Message);
+            }
+        }
+
+    }
+}

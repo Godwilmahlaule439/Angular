@@ -1,0 +1,106 @@
+<!-- Sidebar -->
+<app-nav-bar-admin></app-nav-bar-admin>
+
+<!-- Main Content Area -->
+<div class="main-content">
+  <header class="header">
+    <div class="header-left">
+      <button class="back-button" (click)="goBack()">
+        <span class="back-icon">←</span>
+        Back to Runners
+      </button>
+      <div class="page-title">
+        <h1>🎯 Milestone Management</h1>
+        <p>Set donation targets for runners</p>
+      </div>
+    </div>
+    <div class="user-info">
+      <div class="user-avatar">HB</div>
+      <div class="user-details">
+        <h4>Harry Bailey</h4>
+        <p>Admin</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="content-container">
+    <!-- Current Milestone Card -->
+    <div class="current-milestone-card" *ngIf="currentMilestone !== null">
+      <div class="card-header">
+        <h2>📊 Current Global Milestone</h2>
+        <div class="milestone-badge">Active</div>
+      </div>
+      <div class="current-amount">
+        <span class="currency">R</span>
+        <span class="amount">{{ currentMilestone | number:'1.2-2' }}</span>
+      </div>
+      <p class="milestone-description">This is the current fundraising target for all runners</p>
+    </div>
+
+    <!-- Update Form Card -->
+    <div class="update-form-card">
+      <div class="card-header">
+        <h2>🎭 Update Milestone</h2>
+        <div class="form-subtitle">Set a new fundraising target</div>
+      </div>
+      
+      <div class="form-content">
+        <div class="input-group">
+          <label for="milestone" class="input-label">
+            <span class="label-text">New Milestone Amount</span>
+            <span class="label-hint">Enter the new target amount in Rand (R)</span>
+          </label>
+          <div class="currency-input">
+            <span class="currency-symbol">R</span>
+            <input 
+              id="milestone" 
+              type="number" 
+              [(ngModel)]="milestoneValue" 
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              class="amount-input"
+              [class.has-value]="milestoneValue > 0"
+            />
+          </div>
+        </div>
+
+        <div class="preview-section" *ngIf="milestoneValue > 0">
+          <div class="preview-label">Preview:</div>
+          <div class="preview-amount">R{{ milestoneValue | number:'1.2-2' }}</div>
+        </div>
+
+        <div class="action-section">
+          <button 
+            class="update-button" 
+            (click)="updateMilestone()" 
+            [disabled]="isLoading || !milestoneValue || milestoneValue <= 0"
+            [class.loading]="isLoading"
+          >
+            <span class="button-icon" *ngIf="!isLoading">💾</span>
+            <span class="spinner" *ngIf="isLoading"></span>
+            {{ isLoading ? 'Updating Milestone...' : 'Update Milestone' }}
+          </button>
+          
+          <button class="cancel-button" (click)="goBack()" [disabled]="isLoading">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="info-card">
+      <div class="info-header">
+        <span class="info-icon">💡</span>
+        <h3>Important Information</h3>
+      </div>
+      <ul class="info-list">
+        <li>This milestone applies to all runners globally</li>
+        <li>Changing the milestone will affect progress calculations</li>
+        <li>Make sure to communicate changes to runners</li>
+        <li>The milestone should be realistic and achievable</li>
+      </ul>
+    </div>
+  </div>
+</div>

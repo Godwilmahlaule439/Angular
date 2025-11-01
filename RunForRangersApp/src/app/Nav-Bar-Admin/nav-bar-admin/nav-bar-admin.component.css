@@ -1,0 +1,107 @@
+/* admin-nav.component.css */
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 250px;
+  height: 100vh;
+  background-color: white;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+  overflow-y: auto;
+}
+
+.logo {
+  color: #f59e0b;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 20px;
+  border-bottom: 1px solid #eee;
+  margin: 0;
+}
+
+.admin-label {
+  color: #666;
+  font-size: 14px;
+  margin-top: -15px;
+  padding: 0 20px 15px 20px;
+  border-bottom: 1px solid #eee;
+}
+
+.sidebar nav {
+  flex: 1;
+  padding: 20px 0;
+}
+
+.sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sidebar li {
+  margin: 2px 0;
+}
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px;
+  color: #666;
+  text-decoration: none;
+  font-size: 14px;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.sidebar a:hover {
+  background-color: #f9f9f9;
+  color: #333;
+}
+
+.sidebar li.active a {
+  background-color: #fef3c7;
+  color: #f59e0b;
+  border-right: 3px solid #f59e0b;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-menu {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background-color: #fff;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  margin-left: 20px;
+}
+
+.dropdown-menu.show {
+  display: block;
+}
+
+.dropdown-menu li a {
+  padding: 10px 30px;
+  font-size: 13px;
+}
+
+.dropdown-menu li a:hover {
+  background-color: #f9f9f9;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+}

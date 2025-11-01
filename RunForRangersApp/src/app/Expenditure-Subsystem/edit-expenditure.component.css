@@ -1,0 +1,164 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f5f5f5;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar Styles */
+.sidebar {
+  width: 200px;
+  background-color: white;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.logo {
+  padding: 20px;
+  border-bottom: 1px solid #eee;
+}
+
+.logo h1 {
+  color: #f59e0b;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.logo p {
+  color: #666;
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.nav-menu {
+  flex: 1;
+  padding: 20px 0;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px;
+  color: #666;
+  text-decoration: none;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.nav-item:hover {
+  background-color: #f9f9f9;
+  color: #333;
+}
+
+.nav-item.active {
+  background-color: #fef3c7;
+  color: #f59e0b;
+  border-right: 3px solid #f59e0b;
+}
+
+.nav-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 12px;
+  opacity: 0.7;
+}
+
+.nav-section {
+  padding: 0 20px;
+  margin: 20px 0 10px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #999;
+  text-transform: uppercase;
+}
+
+.nav-bottom {
+  border-top: 1px solid #eee;
+  padding: 20px 0;
+}
+
+/* Main Form Container */
+.container {
+  flex: 1;
+  padding: 30px;
+  background-color: #f5f5f5;
+  margin-left: 200px; /* Push main content beside sidebar */
+}
+
+h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.card {
+  background-color: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+}
+
+h5 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: #374151;
+  font-weight: 500;
+}
+
+.form-control {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+/* Buttons */
+button {
+  padding: 10px 30px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Save button - yellow background */
+.btn-warning {
+  background-color: #fbbf24;
+  color: white;
+  border: none;
+}
+
+.btn-warning:hover {
+  background-color: #f59e0b;
+}
+
+/* Cancel button - outline yellow */
+.btn-outline-secondary {
+  background-color: white;
+  color: #fbbf24;
+  border: 2px solid #fbbf24;
+}
+
+.btn-outline-secondary:hover {
+  background-color: #fef3c7;
+}

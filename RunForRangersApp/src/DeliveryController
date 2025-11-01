@@ -1,0 +1,977 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using RunForRangersAPI.Models;
+using RunForRangersAPI.Models.Dellivery_Management_Models;
+using RunForRangersAPI.Models.OnlineStore_Models;
+using RunForRangersAPI.Models.User_Management_Models;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace RunForRangersAPI.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class DeliveryController : ControllerBase
+    {
+        private readonly RunForRangersDBContext _context;
+
+        public DeliveryController(RunForRangersDBContext context)
+        {
+            _context = context;
+        }
+
+        // GET: api/Delivery/GetDeliveryStatuses
+        [HttpGet("GetDeliveryStatuses")]
+        public async Task<IActionResult> GetDeliveryStatuses()
+        {
+            try
+            {
+                var deliveryStatuses = await _context.DeliveryStatus.ToListAsync();
+                return Ok(deliveryStatuses ?? new List<DeliveryStatus>());
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // POST: api/Delivery/CreateDeliveryStatus
+        [HttpPost("CreateDeliveryStatus")]
+        public async Task<IActionResult> CreateDeliveryStatus([FromBody] DeliveryStatus deliveryStatus)
+        {
+            if (deliveryStatus == null || string.IsNullOrEmpty(deliveryStatus.StatusName))
+            {
+                return BadRequest("Invalid delivery status data.");
+            }
+            _context.DeliveryStatus.Add(deliveryStatus);
+            await _context.SaveChangesAsync();
+            return CreatedAtAction(nameof(GetDeliveryStatuses), new { id = deliveryStatus.DeliveryStatusId }, deliveryStatus);
+        }
+
+        // PUT: api/Delivery/UpdateDeliveryStatus/{id}
+        [HttpPut("UpdateDeliveryStatus/{id}")]
+        public async Task<IActionResult> UpdateDeliveryStatus(int id, [FromBody] DeliveryStatus deliveryStatus)
+        {
+            if (deliveryStatus == null || string.IsNullOrEmpty(deliveryStatus.StatusName))
+            {
+                return BadRequest("Invalid delivery status data.");
+            }
+            var existingStatus = await _context.DeliveryStatus.FindAsync(id);
+            if (existingStatus == null)
+            {
+                return NotFound("Delivery status not found.");
+            }
+            existingStatus.StatusName = deliveryStatus.StatusName;
+            existingStatus.Description = deliveryStatus.Description;
+            existingStatus.LastUpdated = DateTime.UtcNow;
+            _context.DeliveryStatus.Update(existingStatus);
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        //------------------------------------- Delivery Management ------------------------------------
+
+        // GET: api/Delivery/GetDeliveryById/{id}
+        [HttpGet("GetDeliveryById/{id}")]
+        public async Task<IActionResult> GetDeliveryById(int id)
+        {
+            try
+            {
+                var delivery = await _context.Delivery
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.City)
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.Province)
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.Country)
+                    .Include(d => d.Order)
+                    .ThenInclude(o => o.User)
+                    .FirstOrDefaultAsync(d => d.DeliveryId == id);
+                if (delivery == null)
+                {
+                    return NotFound("Delivery not found.");
+                }
+                var response = new
+                {
+                    deliveryId = delivery.DeliveryId,
+                    orderId = delivery.OrderId,
+                    orderAddressId = delivery.OrderAddressId,
+                    deliveryStatusId = delivery.DeliveryStatusId,
+                    deliveryStatus = delivery.DeliveryStatus,
+                    deliveryFeeId = delivery.DeliveryFeeId,
+                    deliveryDate = delivery.DeliveryDate,
+                    trackingNumber = delivery.TrackingNumber,
+                    waybill = delivery.Waybill,
+                    courierId = delivery.CourierId,
+                    orderAddress = new
+                    {
+                        orderAddressId = delivery.OrderAddress?.OrderAddressId,
+                        streetAddress = delivery.OrderAddress?.StreetAddress,
+                        suburb = delivery.OrderAddress?.Suburb,
+                        postalCode = delivery.OrderAddress?.PostalCode,
+                        cityId = delivery.OrderAddress?.CityId,
+                        cityName = delivery.OrderAddress?.City?.CityName,
+                        provinceId = delivery.OrderAddress?.ProvinceId,
+                        provinceName = delivery.OrderAddress?.Province?.ProvinceName,
+                        countryId = delivery.OrderAddress?.CountryId,
+                        countryName = delivery.OrderAddress?.Country?.CountryName
+                    },
+                    order = new
+                    {
+                        orderId = delivery.Order?.OrderId,
+                        userId = delivery.Order?.UserId,
+                        userName = delivery.Order?.User != null ? $"{delivery.Order.User.FirstName} {delivery.Order.User.Surname}" : null
+                    }
+                };
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // GET: api/Delivery/GetDeliveries
+        [HttpGet("GetDeliveries")]
+        public async Task<IActionResult> GetDeliveries()
+        {
+            try
+            {
+                var deliveries = await _context.Delivery
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.City)
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.Province)
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.Country)
+                    .Include(d => d.Order)
+                    .ThenInclude(o => o.User)
+                    .ToListAsync();
+                var response = deliveries.Select(d => new
+                {
+                    deliveryId = d.DeliveryId,
+                    orderId = d.OrderId,
+                    orderAddressId = d.OrderAddressId,
+                    deliveryStatusId = d.DeliveryStatusId,
+                    deliveryStatus = d.DeliveryStatus,
+                    deliveryFeeId = d.DeliveryFeeId,
+                    deliveryDate = d.DeliveryDate,
+                    trackingNumber = d.TrackingNumber,
+                    waybill = d.Waybill,
+                    courierId = d.CourierId,
+                    orderAddress = new
+                    {
+                        orderAddressId = d.OrderAddress?.OrderAddressId,
+                        streetAddress = d.OrderAddress?.StreetAddress,
+                        suburb = d.OrderAddress?.Suburb,
+                        postalCode = d.OrderAddress?.PostalCode,
+                        cityId = d.OrderAddress?.CityId,
+                        cityName = d.OrderAddress?.City?.CityName,
+                        provinceId = d.OrderAddress?.ProvinceId,
+                        provinceName = d.OrderAddress?.Province?.ProvinceName,
+                        countryId = d.OrderAddress?.CountryId,
+                        countryName = d.OrderAddress?.Country?.CountryName
+                    },
+                    order = new
+                    {
+                        orderId = d.Order?.OrderId,
+                        userId = d.Order?.UserId,
+                        userName = d.Order?.User != null ? $"{d.Order.User.FirstName} {d.Order.User.Surname}" : null
+                    }
+                }).ToList();
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // POST: api/Delivery/CreateDelivery
+        [HttpPost("CreateDelivery")]
+        public async Task<IActionResult> CreateDelivery([FromBody] Delivery delivery)
+        {
+            if (delivery == null || delivery.OrderId <= 0 || delivery.OrderAddressId <= 0 || string.IsNullOrEmpty(delivery.DeliveryStatus))
+            {
+                return BadRequest("Invalid delivery data.");
+            }
+
+            var order = await _context.Order.FindAsync(delivery.OrderId);
+            if (order == null)
+            {
+                return NotFound("Order not found.");
+            }
+
+            var orderAddress = await _context.OrderAddresses.FindAsync(delivery.OrderAddressId);
+            if (orderAddress == null)
+            {
+                return NotFound("Order address not found.");
+            }
+
+            _context.Delivery.Add(delivery);
+            await _context.SaveChangesAsync();
+            return CreatedAtAction(nameof(GetDeliveryById), new { id = delivery.DeliveryId }, delivery);
+        }
+
+        // GET: api/Delivery/GetDeliveryFeeByProvince/{ProvinceId}
+        [HttpGet("GetDeliveryFeeByProvince/{ProvinceId}")]
+        public async Task<IActionResult> GetDeliveryFeeByProvince(int ProvinceId)
+        {
+            if (ProvinceId <= 0)
+            {
+                return BadRequest("Invalid province ID.");
+            }
+            var deliveryFee = await _context.DeliveryAmount
+                .Where(df => df.ProvinceId == ProvinceId)
+                .ToListAsync();
+            if (deliveryFee == null || deliveryFee.Count == 0)
+            {
+                return NotFound("No delivery fee found for the specified province.");
+            }
+            return Ok(deliveryFee);
+        }
+
+        //------------------------------------- Courier Management ------------------------------------
+
+        // GET: api/Delivery/GetCourierById/{id}
+        [HttpGet("GetCourierById/{id}")]
+        public async Task<IActionResult> GetCourierById(int id)
+        {
+            var courier = await _context.Courier.FindAsync(id);
+            if (courier == null)
+            {
+                return NotFound("Courier not found.");
+            }
+            return Ok(courier);
+        }
+
+        // POST: api/Delivery/CreateCourier
+        [HttpPost("CreateCourier")]
+        public async Task<IActionResult> CreateCourier([FromBody] Courier courier)
+        {
+            try
+            {
+                if (courier == null || string.IsNullOrEmpty(courier.CourierName) ||
+                    string.IsNullOrEmpty(courier.ContactNumber) || string.IsNullOrEmpty(courier.Email))
+                {
+                    return BadRequest("Invalid courier data. Name, contact number, and email are required.");
+                }
+
+                _context.Courier.Add(courier);
+                await _context.SaveChangesAsync();
+                return CreatedAtAction(nameof(GetCourierById), new { id = courier.CourierId }, courier);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error creating courier: {ex.Message}");
+            }
+        }
+
+        // GET: api/Delivery/GetCouriers
+        [HttpGet("GetCouriers")]
+        public async Task<IActionResult> GetCouriers()
+        {
+            try
+            {
+                var couriers = await _context.Courier.ToListAsync();
+                return Ok(couriers ?? new List<Courier>());
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error accessing Courier table: {ex.Message}");
+            }
+        }
+
+        // PUT: api/Delivery/UpdateCourier/{id}
+        [HttpPut("UpdateCourier/{id}")]
+        public async Task<IActionResult> UpdateCourier(int id, [FromBody] Courier courier)
+        {
+            try
+            {
+                if (courier == null || string.IsNullOrEmpty(courier.CourierName) ||
+                    string.IsNullOrEmpty(courier.ContactNumber) || string.IsNullOrEmpty(courier.Email))
+                {
+                    return BadRequest("Invalid courier data.");
+                }
+
+                var existingCourier = await _context.Courier.FindAsync(id);
+                if (existingCourier == null)
+                {
+                    return NotFound("Courier not found.");
+                }
+
+                existingCourier.CourierName = courier.CourierName;
+                existingCourier.ContactNumber = courier.ContactNumber;
+                existingCourier.Email = courier.Email;
+                existingCourier.ImageUrl = courier.ImageUrl;
+
+                _context.Courier.Update(existingCourier);
+                await _context.SaveChangesAsync();
+                return Ok(existingCourier);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // DELETE: api/Delivery/DeleteCourier/{id}
+        [HttpDelete("DeleteCourier/{id}")]
+        public async Task<IActionResult> DeleteCourier(int id)
+        {
+            try
+            {
+                var courier = await _context.Courier.FindAsync(id);
+                if (courier == null)
+                {
+                    return NotFound("Courier not found.");
+                }
+
+                _context.Courier.Remove(courier);
+                await _context.SaveChangesAsync();
+                return Ok("Courier deleted successfully.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        //------------------------------------- Order Management ------------------------------------
+
+        // GET: api/Delivery/GetAllOrders
+        [HttpGet("GetAllOrders")]
+        public async Task<IActionResult> GetAllOrders()
+        {
+            try
+            {
+                var orders = await _context.Order
+                    .Include(o => o.User)
+                    .Include(o => o.OrderAddress)
+                    .ThenInclude(oa => oa.City)
+                    .Include(o => o.OrderAddress)
+                    .ThenInclude(oa => oa.Province)
+                    .Include(o => o.OrderAddress)
+                    .ThenInclude(oa => oa.Country)
+                    .Include(o => o.BillingAddress)
+                    .ThenInclude(ba => ba.City)
+                    .Include(o => o.BillingAddress)
+                    .ThenInclude(ba => ba.Province)
+                    .Include(o => o.BillingAddress)
+                    .ThenInclude(ba => ba.Country)
+                    .ToListAsync();
+                var response = orders.Select(o => new
+                {
+                    orderId = o.OrderId,
+                    userId = o.UserId,
+                    userName = o.User != null ? $"{o.User.FirstName} {o.User.Surname}" : null,
+                    orderAddressId = o.OrderAddressId,
+                    billingAddressId = o.BillingAddressId,
+                    orderAddress = new
+                    {
+                        orderAddressId = o.OrderAddress?.OrderAddressId,
+                        streetAddress = o.OrderAddress?.StreetAddress,
+                        suburb = o.OrderAddress?.Suburb,
+                        postalCode = o.OrderAddress?.PostalCode,
+                        cityId = o.OrderAddress?.CityId,
+                        cityName = o.OrderAddress?.City?.CityName,
+                        provinceId = o.OrderAddress?.ProvinceId,
+                        provinceName = o.OrderAddress?.Province?.ProvinceName,
+                        countryId = o.OrderAddress?.CountryId,
+                        countryName = o.OrderAddress?.Country?.CountryName
+                    },
+                    billingAddress = new
+                    {
+                        orderAddressId = o.BillingAddress?.OrderAddressId,
+                        streetAddress = o.BillingAddress?.StreetAddress,
+                        suburb = o.BillingAddress?.Suburb,
+                        postalCode = o.BillingAddress?.PostalCode,
+                        cityId = o.BillingAddress?.CityId,
+                        cityName = o.BillingAddress?.City?.CityName,
+                        provinceId = o.BillingAddress?.ProvinceId,
+                        provinceName = o.BillingAddress?.Province?.ProvinceName,
+                        countryId = o.BillingAddress?.CountryId,
+                        countryName = o.BillingAddress?.Country?.CountryName
+                    },
+                    orderStatusId = o.OrderStatusId,
+                    paymentStatusId = o.PaymentStatusId,
+                    deliveryAmountId = o.DeliveryAmountId,
+                    totalAmount = o.TotalAmount,
+                    createdAt = o.CreatedAt
+                }).ToList();
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // GET: api/Delivery/GetOrdersWithoutDeliveries
+        [HttpGet("GetOrdersWithoutDeliveries")]
+        public async Task<IActionResult> GetOrdersWithoutDeliveries()
+        {
+            try
+            {
+                var ordersWithoutDeliveries = await _context.Order
+                    .Include(o => o.User)
+                    .Include(o => o.OrderAddress)
+                    .ThenInclude(oa => oa.City)
+                    .Include(o => o.OrderAddress)
+                    .ThenInclude(oa => oa.Province)
+                    .Include(o => o.OrderAddress)
+                    .ThenInclude(oa => oa.Country)
+                    .Include(o => o.BillingAddress)
+                    .ThenInclude(ba => ba.City)
+                    .Include(o => o.BillingAddress)
+                    .ThenInclude(ba => ba.Province)
+                    .Include(o => o.BillingAddress)
+                    .ThenInclude(ba => ba.Country)
+                    .Where(o => !_context.Delivery.Any(d => d.OrderId == o.OrderId))
+                    .ToListAsync();
+                var response = ordersWithoutDeliveries.Select(o => new
+                {
+                    orderId = o.OrderId,
+                    userId = o.UserId,
+                    userName = o.User != null ? $"{o.User.FirstName} {o.User.Surname}" : null,
+                    orderAddressId = o.OrderAddressId,
+                    billingAddressId = o.BillingAddressId,
+                    orderAddress = new
+                    {
+                        orderAddressId = o.OrderAddress?.OrderAddressId,
+                        streetAddress = o.OrderAddress?.StreetAddress,
+                        suburb = o.OrderAddress?.Suburb,
+                        postalCode = o.OrderAddress?.PostalCode,
+                        cityId = o.OrderAddress?.CityId,
+                        cityName = o.OrderAddress?.City?.CityName,
+                        provinceId = o.OrderAddress?.ProvinceId,
+                        provinceName = o.OrderAddress?.Province?.ProvinceName,
+                        countryId = o.OrderAddress?.CountryId,
+                        countryName = o.OrderAddress?.Country?.CountryName
+                    },
+                    billingAddress = new
+                    {
+                        orderAddressId = o.BillingAddress?.OrderAddressId,
+                        streetAddress = o.BillingAddress?.StreetAddress,
+                        suburb = o.BillingAddress?.Suburb,
+                        postalCode = o.BillingAddress?.PostalCode,
+                        cityId = o.BillingAddress?.CityId,
+                        cityName = o.BillingAddress?.City?.CityName,
+                        provinceId = o.BillingAddress?.ProvinceId,
+                        provinceName = o.BillingAddress?.Province?.ProvinceName,
+                        countryId = o.BillingAddress?.CountryId,
+                        countryName = o.BillingAddress?.Country?.CountryName
+                    },
+                    orderStatusId = o.OrderStatusId,
+                    paymentStatusId = o.PaymentStatusId,
+                    deliveryAmountId = o.DeliveryAmountId,
+                    totalAmount = o.TotalAmount,
+                    createdAt = o.CreatedAt
+                }).ToList();
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error accessing Order/Delivery tables: {ex.Message}");
+            }
+        }
+
+        // POST: api/Delivery/CreateDeliveryFromOrder/{orderId}
+        [HttpPost("CreateDeliveryFromOrder/{orderId}")]
+        public async Task<IActionResult> CreateDeliveryFromOrder(int orderId)
+        {
+            try
+            {
+                if (orderId <= 0)
+                {
+                    return BadRequest("Invalid order ID.");
+                }
+
+                var order = await _context.Order
+                    .Include(o => o.User)
+                    .Include(o => o.OrderAddress)
+                    .FirstOrDefaultAsync(o => o.OrderId == orderId);
+
+                if (order == null)
+                {
+                    return NotFound("Order not found.");
+                }
+
+                // Check if delivery already exists for this order
+                var existingDelivery = await _context.Delivery.FirstOrDefaultAsync(d => d.OrderId == orderId);
+                if (existingDelivery != null)
+                {
+                    return BadRequest("Delivery already exists for this order.");
+                }
+
+                // Create new delivery from order
+                var newDelivery = new Delivery
+                {
+                    OrderId = orderId,
+                    OrderAddressId = order.OrderAddressId,
+                    DeliveryStatusId = 1, // Set to default status (e.g., "Pending")
+                    DeliveryFeeId = 1, // Set to default fee or calculate based on address
+                    DeliveryDate = DateTime.UtcNow.AddDays(3), // Default delivery date 3 days from now
+                    TrackingNumber = GenerateTrackingNumber(),
+                    DeliveryStatus = "Pending",
+                    Waybill = null, // Will be set when status changes to "In Transit"
+                    CourierId = 0 // Will be assigned later
+                };
+
+                _context.Delivery.Add(newDelivery);
+                await _context.SaveChangesAsync();
+
+                // Return the created delivery with includes
+                var createdDelivery = await _context.Delivery
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.City)
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.Province)
+                    .Include(d => d.OrderAddress)
+                    .ThenInclude(oa => oa.Country)
+                    .Include(d => d.Order)
+                    .ThenInclude(o => o.User)
+                    .FirstOrDefaultAsync(d => d.DeliveryId == newDelivery.DeliveryId);
+
+                var response = new
+                {
+                    deliveryId = createdDelivery.DeliveryId,
+                    orderId = createdDelivery.OrderId,
+                    orderAddressId = createdDelivery.OrderAddressId,
+                    deliveryStatusId = createdDelivery.DeliveryStatusId,
+                    deliveryStatus = createdDelivery.DeliveryStatus,
+                    deliveryFeeId = createdDelivery.DeliveryFeeId,
+                    deliveryDate = createdDelivery.DeliveryDate,
+                    trackingNumber = createdDelivery.TrackingNumber,
+                    waybill = createdDelivery.Waybill,
+                    courierId = createdDelivery.CourierId,
+                    orderAddress = new
+                    {
+                        orderAddressId = createdDelivery.OrderAddress?.OrderAddressId,
+                        streetAddress = createdDelivery.OrderAddress?.StreetAddress,
+                        suburb = createdDelivery.OrderAddress?.Suburb,
+                        postalCode = createdDelivery.OrderAddress?.PostalCode,
+                        cityId = createdDelivery.OrderAddress?.CityId,
+                        cityName = createdDelivery.OrderAddress?.City?.CityName,
+                        provinceId = createdDelivery.OrderAddress?.ProvinceId,
+                        provinceName = createdDelivery.OrderAddress?.Province?.ProvinceName,
+                        countryId = createdDelivery.OrderAddress?.CountryId,
+                        countryName = createdDelivery.OrderAddress?.Country?.CountryName
+                    },
+                    order = new
+                    {
+                        orderId = createdDelivery.Order?.OrderId,
+                        userId = createdDelivery.Order?.UserId,
+                        userName = createdDelivery.Order?.User != null ? $"{createdDelivery.Order.User.FirstName} {createdDelivery.Order.User.Surname}" : null
+                    }
+                };
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // PUT: api/Delivery/UpdateWaybill/{deliveryId}
+        [HttpPut("UpdateWaybill/{deliveryId}")]
+        public async Task<IActionResult> UpdateWaybill(int deliveryId, [FromBody] UpdateWaybillRequest request)
+        {
+            try
+            {
+                if (deliveryId <= 0)
+                {
+                    return BadRequest("Invalid delivery ID.");
+                }
+
+                if (string.IsNullOrEmpty(request.waybill))
+                {
+                    return BadRequest("Waybill number is required.");
+                }
+
+                var delivery = await _context.Delivery.FindAsync(deliveryId);
+                if (delivery == null)
+                {
+                    return NotFound("Delivery not found.");
+                }
+
+                // Only allow waybill update if status is "In Transit"
+                if (delivery.DeliveryStatus?.ToLower() != "in transit")
+                {
+                    return BadRequest("Waybill can only be updated when delivery status is 'In Transit'.");
+                }
+
+                delivery.Waybill = request.waybill;
+                _context.Delivery.Update(delivery);
+                await _context.SaveChangesAsync();
+
+                return Ok(delivery);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // PUT: api/Delivery/AssignCourier/{deliveryId}
+        [HttpPut("AssignCourier/{deliveryId}")]
+        public async Task<IActionResult> AssignCourier(int deliveryId, [FromBody] AssignCourierRequest request)
+        {
+            try
+            {
+                if (deliveryId <= 0)
+                {
+                    return BadRequest("Invalid delivery ID.");
+                }
+
+                if (request.courierId <= 0)
+                {
+                    return BadRequest("Invalid courier ID.");
+                }
+
+                var delivery = await _context.Delivery.FindAsync(deliveryId);
+                if (delivery == null)
+                {
+                    return NotFound("Delivery not found.");
+                }
+
+                var courier = await _context.Courier.FindAsync(request.courierId);
+                if (courier == null)
+                {
+                    return NotFound("Courier not found.");
+                }
+
+                delivery.CourierId = request.courierId;
+                _context.Delivery.Update(delivery);
+                await _context.SaveChangesAsync();
+
+                return Ok(delivery);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // PUT: api/Delivery/UpdateDelivery/{id}
+        [HttpPut("UpdateDelivery/{id}")]
+        public async Task<IActionResult> UpdateDelivery(int id, [FromBody] Delivery delivery)
+        {
+            try
+            {
+                if (delivery == null || id <= 0)
+                {
+                    return BadRequest("Invalid delivery data.");
+                }
+
+                var existingDelivery = await _context.Delivery.FindAsync(id);
+                if (existingDelivery == null)
+                {
+                    return NotFound("Delivery not found.");
+                }
+
+                // Only allow updating certain fields
+                existingDelivery.DeliveryStatusId = delivery.DeliveryStatusId;
+                existingDelivery.DeliveryStatus = delivery.DeliveryStatus;
+                existingDelivery.CourierId = delivery.CourierId;
+
+                // Only update waybill if status is "In Transit"
+                if (delivery.DeliveryStatus?.ToLower() == "in transit" && !string.IsNullOrEmpty(delivery.Waybill))
+                {
+                    existingDelivery.Waybill = delivery.Waybill;
+                }
+
+                _context.Delivery.Update(existingDelivery);
+                await _context.SaveChangesAsync();
+
+                return Ok(existingDelivery);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // Helper method to generate tracking numbers
+        private string GenerateTrackingNumber()
+        {
+            return "RFR" + DateTime.UtcNow.ToString("yyyyMMdd") + new Random().Next(1000, 9999).ToString();
+        }
+
+        // DELETE: api/Delivery/DeleteDelivery/{id}
+        [HttpDelete("DeleteDelivery/{id}")]
+        public async Task<IActionResult> DeleteDelivery(int id)
+        {
+            try
+            {
+                if (id <= 0)
+                {
+                    return BadRequest("Invalid delivery ID.");
+                }
+
+                var delivery = await _context.Delivery.FindAsync(id);
+                if (delivery == null)
+                {
+                    return NotFound("Delivery not found.");
+                }
+
+                _context.Delivery.Remove(delivery);
+                await _context.SaveChangesAsync();
+                return Ok("Delivery deleted successfully.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        //------------------------------------ Search and Filter Deliveries ------------------------------------
+
+        // GET: api/Delivery/SearchByStatus/{status}
+        [HttpGet("SearchByStatus/{status}")]
+        public async Task<IActionResult> SearchDeliveriesByStatus(string status)
+        {
+            if (string.IsNullOrEmpty(status))
+            {
+                return BadRequest("Status cannot be empty.");
+            }
+            var deliveries = await _context.Delivery
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.City)
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.Province)
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.Country)
+                .Include(d => d.Order)
+                .ThenInclude(o => o.User)
+                .Where(d => d.DeliveryStatus.Contains(status))
+                .ToListAsync();
+            if (deliveries == null || deliveries.Count == 0)
+            {
+                return NotFound("No deliveries found with the specified status.");
+            }
+            var response = deliveries.Select(d => new
+            {
+                deliveryId = d.DeliveryId,
+                orderId = d.OrderId,
+                orderAddressId = d.OrderAddressId,
+                deliveryStatusId = d.DeliveryStatusId,
+                deliveryStatus = d.DeliveryStatus,
+                deliveryFeeId = d.DeliveryFeeId,
+                deliveryDate = d.DeliveryDate,
+                trackingNumber = d.TrackingNumber,
+                waybill = d.Waybill,
+                courierId = d.CourierId,
+                orderAddress = new
+                {
+                    orderAddressId = d.OrderAddress?.OrderAddressId,
+                    streetAddress = d.OrderAddress?.StreetAddress,
+                    suburb = d.OrderAddress?.Suburb,
+                    postalCode = d.OrderAddress?.PostalCode,
+                    cityId = d.OrderAddress?.CityId,
+                    cityName = d.OrderAddress?.City?.CityName,
+                    provinceId = d.OrderAddress?.ProvinceId,
+                    provinceName = d.OrderAddress?.Province?.ProvinceName,
+                    countryId = d.OrderAddress?.CountryId,
+                    countryName = d.OrderAddress?.Country?.CountryName
+                },
+                order = new
+                {
+                    orderId = d.Order?.OrderId,
+                    userId = d.Order?.UserId,
+                    userName = d.Order?.User != null ? $"{d.Order.User.FirstName} {d.Order.User.Surname}" : null
+                }
+            }).ToList();
+            return Ok(response);
+        }
+
+        // GET: api/Delivery/FilterByStatus
+        [HttpGet("FilterByStatus")]
+        public async Task<IActionResult> FilterDeliveriesByStatus([FromQuery] string status)
+        {
+            if (string.IsNullOrEmpty(status))
+            {
+                return BadRequest("Status cannot be empty.");
+            }
+            var deliveries = await _context.Delivery
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.City)
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.Province)
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.Country)
+                .Include(d => d.Order)
+                .ThenInclude(o => o.User)
+                .Where(d => d.DeliveryStatus.Contains(status))
+                .ToListAsync();
+            if (deliveries == null || deliveries.Count == 0)
+            {
+                return NotFound("No deliveries found with the specified status.");
+            }
+            var response = deliveries.Select(d => new
+            {
+                deliveryId = d.DeliveryId,
+                orderId = d.OrderId,
+                orderAddressId = d.OrderAddressId,
+                deliveryStatusId = d.DeliveryStatusId,
+                deliveryStatus = d.DeliveryStatus,
+                deliveryFeeId = d.DeliveryFeeId,
+                deliveryDate = d.DeliveryDate,
+                trackingNumber = d.TrackingNumber,
+                waybill = d.Waybill,
+                courierId = d.CourierId,
+                orderAddress = new
+                {
+                    orderAddressId = d.OrderAddress?.OrderAddressId,
+                    streetAddress = d.OrderAddress?.StreetAddress,
+                    suburb = d.OrderAddress?.Suburb,
+                    postalCode = d.OrderAddress?.PostalCode,
+                    cityId = d.OrderAddress?.CityId,
+                    cityName = d.OrderAddress?.City?.CityName,
+                    provinceId = d.OrderAddress?.ProvinceId,
+                    provinceName = d.OrderAddress?.Province?.ProvinceName,
+                    countryId = d.OrderAddress?.CountryId,
+                    countryName = d.OrderAddress?.Country?.CountryName
+                },
+                order = new
+                {
+                    orderId = d.Order?.OrderId,
+                    userId = d.Order?.UserId,
+                    userName = d.Order?.User != null ? $"{d.Order.User.FirstName} {d.Order.User.Surname}" : null
+                }
+            }).ToList();
+            return Ok(response);
+        }
+
+        // GET: api/Delivery/FilterByDateRange
+        [HttpGet("FilterByDateRange")]
+        public async Task<IActionResult> FilterDeliveriesByDateRange([FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
+        {
+            if (startDate == default || endDate == default || startDate > endDate)
+            {
+                return BadRequest("Invalid date range.");
+            }
+            var deliveries = await _context.Delivery
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.City)
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.Province)
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.Country)
+                .Include(d => d.Order)
+                .ThenInclude(o => o.User)
+                .Where(d => d.DeliveryDate >= startDate && d.DeliveryDate <= endDate)
+                .ToListAsync();
+            if (deliveries == null || deliveries.Count == 0)
+            {
+                return NotFound("No deliveries found in the specified date range.");
+            }
+            var response = deliveries.Select(d => new
+            {
+                deliveryId = d.DeliveryId,
+                orderId = d.OrderId,
+                orderAddressId = d.OrderAddressId,
+                deliveryStatusId = d.DeliveryStatusId,
+                deliveryStatus = d.DeliveryStatus,
+                deliveryFeeId = d.DeliveryFeeId,
+                deliveryDate = d.DeliveryDate,
+                trackingNumber = d.TrackingNumber,
+                waybill = d.Waybill,
+                courierId = d.CourierId,
+                orderAddress = new
+                {
+                    orderAddressId = d.OrderAddress?.OrderAddressId,
+                    streetAddress = d.OrderAddress?.StreetAddress,
+                    suburb = d.OrderAddress?.Suburb,
+                    postalCode = d.OrderAddress?.PostalCode,
+                    cityId = d.OrderAddress?.CityId,
+                    cityName = d.OrderAddress?.City?.CityName,
+                    provinceId = d.OrderAddress?.ProvinceId,
+                    provinceName = d.OrderAddress?.Province?.ProvinceName,
+                    countryId = d.OrderAddress?.CountryId,
+                    countryName = d.OrderAddress?.Country?.CountryName
+                },
+                order = new
+                {
+                    orderId = d.Order?.OrderId,
+                    userId = d.Order?.UserId,
+                    userName = d.Order?.User != null ? $"{d.Order.User.FirstName} {d.Order.User.Surname}" : null
+                }
+            }).ToList();
+            return Ok(response);
+        }
+
+        // GET: api/Delivery/FilterByCourier/{courierId}
+        [HttpGet("FilterByCourier/{courierId}")]
+        public async Task<IActionResult> FilterDeliveriesByCourier(int courierId)
+        {
+            if (courierId <= 0)
+            {
+                return BadRequest("Invalid courier ID.");
+            }
+            var deliveries = await _context.Delivery
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.City)
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.Province)
+                .Include(d => d.OrderAddress)
+                .ThenInclude(oa => oa.Country)
+                .Include(d => d.Order)
+                .ThenInclude(o => o.User)
+                .Where(d => d.CourierId == courierId)
+                .ToListAsync();
+            if (deliveries == null || deliveries.Count == 0)
+            {
+                return NotFound("No deliveries found for the specified courier.");
+            }
+            var response = deliveries.Select(d => new
+            {
+                deliveryId = d.DeliveryId,
+                orderId = d.OrderId,
+                orderAddressId = d.OrderAddressId,
+                deliveryStatusId = d.DeliveryStatusId,
+                deliveryStatus = d.DeliveryStatus,
+                deliveryFeeId = d.DeliveryFeeId,
+                deliveryDate = d.DeliveryDate,
+                trackingNumber = d.TrackingNumber,
+                waybill = d.Waybill,
+                courierId = d.CourierId,
+                orderAddress = new
+                {
+                    orderAddressId = d.OrderAddress?.OrderAddressId,
+                    streetAddress = d.OrderAddress?.StreetAddress,
+                    suburb = d.OrderAddress?.Suburb,
+                    postalCode = d.OrderAddress?.PostalCode,
+                    cityId = d.OrderAddress?.CityId,
+                    cityName = d.OrderAddress?.City?.CityName,
+                    provinceId = d.OrderAddress?.ProvinceId,
+                    provinceName = d.OrderAddress?.Province?.ProvinceName,
+                    countryId = d.OrderAddress?.CountryId,
+                    countryName = d.OrderAddress?.Country?.CountryName
+                },
+                order = new
+                {
+                    orderId = d.Order?.OrderId,
+                    userId = d.Order?.UserId,
+                    userName = d.Order?.User != null ? $"{d.Order.User.FirstName} {d.Order.User.Surname}" : null
+                }
+            }).ToList();
+            return Ok(response);
+        }
+
+        // Request models for API endpoints - keeping frontend-compatible variable names
+        public class UpdateWaybillRequest
+        {
+            public string waybill { get; set; }
+        }
+
+        public class AssignCourierRequest
+        {
+            public int courierId { get; set; }
+        }
+    }
+}

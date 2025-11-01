@@ -1,0 +1,77 @@
+<!-- Loading Spinner Overlay -->
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="spinner"></div>
+</div>
+
+<!-- Sidebar -->
+<app-nav-bar-admin></app-nav-bar-admin>
+
+<!-- Main Content Area -->
+<div class="main-content">
+  <!-- Top Header with Search -->
+  <header class="header">
+    <div class="search-container">
+      <span class="search-icon">🔍</span>
+      <input 
+        type="text" 
+        class="search-input" 
+        [(ngModel)]="searchTerm"
+        (input)="onSearchInput(searchTerm)" 
+        placeholder="Search runners..." />
+      <button *ngIf="searchTerm" (click)="clearSearch()" class="clear-search-btn">Clear</button>
+    </div>
+
+    <div class="user-info">
+      <div class="user-avatar">HB</div>
+      <div class="user-details">
+        <h4>Harry Bailey</h4>
+        <p>Admin</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Runners Header Section -->
+  <div class="runners-header">
+    <h1>Runners</h1>
+    <button class="add-button" (click)="navigateToUpdateMilestone()">Update Milestone</button>
+  </div>
+
+  <!-- Runner Cards Container -->
+  <div class="runner-cards">
+    <div class="card" *ngFor="let runner of runners">
+      <div class="runner-image">
+        <img 
+          [src]="getImageUrl(runner.runnerImage)" 
+          (error)="handleImageError($event)" 
+          [alt]="runner.user?.firstName + ' ' + runner.user?.surname" />
+      </div>
+
+      <div class="runner-details">
+        <h3>{{ runner.user?.firstName }} {{ runner.user?.surname }}</h3>
+        <p><strong>Nationality:</strong> {{ runner.nationality }}</p>
+        <p><strong>Phone:</strong> {{ runner.user?.cellphone }}</p>
+        <p><strong>Residence:</strong> {{ runner.countryOfResidence }}</p>
+        <p><strong>Allergies:</strong> {{ runner.allergies }}</p>
+        <p><strong>Medical History:</strong> {{ runner.medicalHistory }}</p>
+        <p><strong>Shoe Size:</strong> {{ runner.shoeSize }}</p>
+        <p><strong>Clothing Size:</strong> {{ runner.clothingSize }}</p>
+        <p><strong>ID Number:</strong> {{ runner.idNumber }}</p>
+        
+        <!-- Progress Section -->
+        <div>
+          <p><strong>Progress:</strong>
+            <span>{{ runner.progressPercentage | number:'1.0-2' }}%</span>
+          </p>
+          <div class="progress-bar">
+            <div class="progress" [style.width.%]="runner.progressPercentage"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="runner-actions">
+        <button class="view-button" (click)="viewRunner(runner.userId)">View</button>
+        <button class="delete-button" (click)="deleteRunner(runner.userId)">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>

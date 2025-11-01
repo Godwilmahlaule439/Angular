@@ -1,0 +1,76 @@
+<!-- Loading Spinner Overlay -->
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="spinner"></div>
+</div>
+
+<!-- Sidebar Navigation (Unchanged) -->
+<app-nav-bar-admin></app-nav-bar-admin>
+
+<!-- Main Content -->
+<div class="main-content">
+  <!-- Header -->
+  <header class="header">
+    <!-- Search Bar -->
+    <div class="search-container">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        class="search-input"
+        [(ngModel)]="searchTerm"
+        (input)="onSearchInput(searchTerm)"
+        placeholder="Search employee"
+      />
+      <button *ngIf="searchTerm" (click)="clearSearch()" class="clear-search-btn">Clear</button>
+    </div>
+
+    <div class="user-info">
+      <div class="user-avatar">HB</div>
+      <div class="user-details">
+        <h4>Harry Bailey</h4>
+        <p>Admin</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Employees Header -->
+  <div class="employees-header">
+    <h1>Employees</h1>
+    <div class="col">
+         <app-help-button category="employees"></app-help-button>
+      </div>
+    <button class="create-button" [routerLink]="['/employees/add']">Create New Employee</button>
+  </div>
+
+  <!-- Employee Cards -->
+  <div class="employee-cards">
+    <div class="card" *ngFor="let employee of employees">
+      <div class="employee-image">
+        <img
+          [src]="getImageUrl(employee.employeeImage || '')"
+          (error)="handleImageError($event)"
+          alt="Employee Image"
+          class="employee-img"
+        />
+      </div>
+
+      <div class="employee-details">
+        <h3>{{ employee.firstName }} {{ employee.lastName }}</h3>
+        <p><strong>Email:</strong></p>
+        <p class="employee-value">{{ employee.email }}</p>
+        <p><strong>Phone:</strong></p>
+        <p class="employee-value">{{ employee.cellPhone }}</p>
+      </div>
+
+      <div class="employee-actions">
+        <button class="edit-button" (click)="editEmployee(employee.employeeId!)">Edit</button>
+        <button class="delete-button" (click)="deleteEmployee(employee.employeeId!)">Delete</button>
+      </div>
+    </div>
+
+    <!-- Empty state when no employees -->
+    <div class="empty-state" *ngIf="employees.length === 0 && !isLoading">
+      <h3>No employees found</h3>
+      <p>Click "Create New Employee" to add your first employee.</p>
+    </div>
+  </div>
+</div>

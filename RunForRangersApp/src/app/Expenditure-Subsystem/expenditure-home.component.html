@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunForRangers Admin Dashboard</title>
+  <link rel="stylesheet" href="expenditure-home.component.css" />
+</head>
+
+<body>
+  <div class="sidebar">
+  <div class="logo">
+    <h1>RunForRangers</h1>
+    <p>Admin</p>
+  </div>
+
+  <nav class="nav-menu">
+    <a href="#" class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📦</span> Products</a>
+    <a href="#" class="nav-item"><span class="nav-icon">👥</span> Users</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📈</span> Reports</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📋</span> Orders</a>
+    <a href="#" class="nav-item"><span class="nav-icon">🎉</span> Events</a>
+    
+    <!-- Active item is now Expenditure -->
+    <a href="#" class="nav-item active"><span class="nav-icon">💰</span> Expenditure</a>
+
+    <div class="nav-section">Pages</div>
+    <a href="#" class="nav-item"><span class="nav-icon">💝</span> Donations</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📅</span> Calendar</a>
+    <a href="#" class="nav-item"><span class="nav-icon">👨‍💼</span> Employees</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📦</span> Inventory</a>
+    <a href="#" class="nav-item"><span class="nav-icon">🚚</span> Delivery</a>
+  </nav>
+
+  <div class="nav-bottom">
+    <a href="#" class="nav-item"><span class="nav-icon">⚙️</span> Settings</a>
+    <a href="#" class="nav-item"><span class="nav-icon">🚪</span> Logout</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <h2>Expenditure</h2>
+    <button (click)="addNew()" class="create-button">Create New Expenditure</button>
+  </div>
+
+  <table class="expenditure-table">
+    <thead>
+      <tr>
+        <th>Expenditure ID</th>
+        <th>Reason</th>
+        <th>Description</th>
+        <th>Amount</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let item of expenditures">
+        <td>{{ item.id }}</td>
+        <td>{{ item.reason }}</td>
+        <td>{{ item.description }}</td>
+        <td>R{{ item.amount | number }}</td>
+        <td>
+          <button (click)="editExpenditure(item)">Edit</button>
+          <button (click)="deleteExpenditure(item.id)">Delete</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

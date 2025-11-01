@@ -1,0 +1,124 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using RunForRangersAPI.Models;
+using RunForRangersAPI.Models.User_Management_Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace RunForRangersAPI.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class UserAddressController : ControllerBase
+    {
+        private readonly RunForRangersDBContext _context;
+
+        public UserAddressController(RunForRangersDBContext context)
+        {
+            _context = context;
+        }
+
+        // GET: api/UserAddress/{userId}
+        [HttpGet("{userId}")]
+        public async Task<ActionResult<IEnumerable<UserAddress>>> GetUserAddresses(int userId)
+        {
+            var addresses = await _context.UserAddresses
+                .Where(ua => ua.UserId == userId)
+                .Include(ua => ua.City)
+                .Include(ua => ua.Province)
+                .Include(ua => ua.Country)
+                .ToListAsync();
+
+            if (addresses == null || addresses.Count == 0)
+            {
+                return Ok(new List<UserAddress>());
+            }
+
+            var response = addresses.Select(ua => new
+            {
+                userAddressId = ua.UserAddressId,
+                userId = ua.UserId,
+                streetAddress = ua.StreetAddress,
+                suburb = ua.Suburb,
+                postalCode = ua.PostalCode,
+                cityId = ua.CityId,
+                provinceId = ua.ProvinceId,
+                countryId = ua.CountryId,
+                cityName = ua.City?.CityName,
+                provinceName = ua.Province?.ProvinceName,
+                countryName = ua.Country?.CountryName,
+                isDefault = ua.IsDefault
+            });
+
+            return Ok(response);
+        }
+
+        // POST: api/UserAddress
+        [HttpPost]
+        public async Task<ActionResult<UserAddress>> CreateUserAddress([FromBody] UserAddress userAddress)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            // Enforce South Africa-only policy
+            const int SOUTH_AFRICA_COUNTRY_ID = 160;
+            userAddress.CountryId = SOUTH_AFRICA_COUNTRY_ID;
+
+            var validation = await ValidateSouthAfricaOnly(userAddress.ProvinceId, userAddress.CityId);
+            if (!validation.isValid)
+            {
+                return BadRequest(validation.errorMessage);
+            }
+
+            _context.UserAddresses.Add(userAddress);
+            await _context.SaveChangesAsync();
+
+            var city = await _context.City.FindAsync(userAddress.CityId);
+            var province = await _context.Province.FindAsync(userAddress.ProvinceId);
+            var country = await _context.Country.FindAsync(userAddress.CountryId);
+
+            var response = new
+            {
+                userAddressId = userAddress.UserAddressId,
+                userId = userAddress.UserId,
+                streetAddress = userAddress.StreetAddress,
+                suburb = userAddress.Suburb,
+                postalCode = userAddress.PostalCode,
+                cityId = userAddress.CityId,
+                provinceId = userAddress.ProvinceId,
+                countryId = userAddress.CountryId,
+                cityName = city?.CityName,
+                provinceName = province?.ProvinceName,
+                countryName = country?.CountryName,
+                isDefault = userAddress.IsDefault,
+                message = "User address created successfully for South Africa"
+            };
+
+            return CreatedAtAction(nameof(GetUserAddresses), new { userId = userAddress.UserId }, response);
+        }
+
+        // Helper method for South Africa validation
+        private async Task<(bool isValid, string errorMessage)> ValidateSouthAfricaOnly(int provinceId, int cityId)
+        {
+            const int SOUTH_AFRICA_COUNTRY_ID = 160;
+
+            var province = await _context.Province.FindAsync(provinceId);
+            if (province == null)
+                return (false, "Province not found.");
+
+            if (province.CountryId != SOUTH_AFRICA_COUNTRY_ID)
+                return (false, $"Invalid province. Only South African provinces are allowed. Province '{province.ProvinceName}' does not belong to South Africa.");
+
+            var city = await _context.City.FindAsync(cityId);
+            if (city == null)
+                return (false, "City not found.");
+
+            if (city.ProvinceID != provinceId)
+                return (false, $"Invalid city-province combination. City '{city.CityName}' does not belong to province '{province.ProvinceName}'.");
+
+            return (true, "Valid South African location.");
+        }
+    }
+}

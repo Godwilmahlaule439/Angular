@@ -1,0 +1,145 @@
+<div class="sidebar">
+  <h2 class="logo">RunForRangers</h2>
+  <p class="admin-label">Admin</p>
+  <nav>
+    <ul>
+      <li><a href="#">Dashboard</a></li>
+      <li><a (click)="navigateToProducts()">Products</a></li>
+      <li><a (click)="navigateToUser()">Users</a></li>
+      <li><a href="#">Reports</a></li>
+      <li><a href="#">Orders</a></li>
+      <li><a href="#">Events</a></li>
+      <li><a href="#expenditurehome">Expenditure</a></li>
+      <li><a (click)="navigateToDonation()">Donations</a></li>
+      <li><a (click)="navigateToRunner()">Runner</a></li>
+      <li class="active"><a (click)="navigateToEmployees()">Employees</a></li>
+      <li><a (click)="navigateToInventory()">Inventory</a></li>
+      <li><a href="#">Delivery</a></li>
+      <li><a href="#">Settings</a></li>
+      <li><a (click)="logout()">Logout</a></li>
+    </ul>
+  </nav>
+</div>
+
+<div class="main-content">
+  <header class="header">
+    <div>
+      <h1 class="header-title">New Employee</h1>
+    </div>
+    <div class="user-info">
+      <div class="user-avatar">HB</div>
+      <div class="user-details">
+        <h4>Harry Bailey</h4>
+        <p>Admin</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="employee-form-container centered-form">
+    <div class="form-section">
+      <h2>Employee Details</h2>
+
+      <div class="avatar-preview">
+        <div class="employee-image">
+          <img
+            [src]="getImageUrl(newEmployee.employeeImage || '')"
+            (error)="handleImageError($event)"
+            alt="Employee Image"
+            class="employee-img"
+          />
+        </div>
+      </div>
+
+      <form (ngSubmit)="saveEmployee()" #employeeForm="ngForm">
+        <div class="form-group">
+          <label>First Name:</label>
+          <input 
+            type="text" 
+            [(ngModel)]="newEmployee.firstName" 
+            name="firstName" 
+            required 
+            minlength="2"
+            maxlength="50"
+            class="form-control" 
+            #firstName="ngModel"
+            placeholder="Enter first name" />
+          <small class="hint">Minimum 2 characters required</small>
+          <div *ngIf="firstName.invalid && firstName.touched" class="error-message">
+            <span *ngIf="firstName.errors?.['required']">First name is required</span>
+            <span *ngIf="firstName.errors?.['minlength']">First name must be at least 2 characters</span>
+            <span *ngIf="firstName.errors?.['maxlength']">First name cannot exceed 50 characters</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Last Name:</label>
+          <input 
+            type="text" 
+            [(ngModel)]="newEmployee.lastName" 
+            name="lastName" 
+            required 
+            minlength="2"
+            maxlength="50"
+            class="form-control" 
+            #lastName="ngModel"
+            placeholder="Enter last name" />
+          <small class="hint">Minimum 2 characters required</small>
+          <div *ngIf="lastName.invalid && lastName.touched" class="error-message">
+            <span *ngIf="lastName.errors?.['required']">Last name is required</span>
+            <span *ngIf="lastName.errors?.['minlength']">Last name must be at least 2 characters</span>
+            <span *ngIf="lastName.errors?.['maxlength']">Last name cannot exceed 50 characters</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Email:</label>
+          <input 
+            type="email" 
+            [(ngModel)]="newEmployee.email" 
+            name="email" 
+            required 
+            pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+            maxlength="50"
+            class="form-control" 
+            #email="ngModel"
+            placeholder="example@email.com" />
+          <small class="hint">Enter a valid email address with &#64;</small>
+          <div *ngIf="email.invalid && email.touched" class="error-message">
+            <span *ngIf="email.errors?.['required']">Email is required</span>
+            <span *ngIf="email.errors?.['email'] || email.errors?.['pattern']">Please enter a valid email address</span>
+            <span *ngIf="email.errors?.['maxlength']">Email cannot exceed 50 characters</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Cell Number:</label>
+          <input 
+            type="tel" 
+            [(ngModel)]="newEmployee.cellPhone" 
+            name="cellPhone" 
+            required 
+            pattern="^[0-9]{1,20}$"
+            maxlength="20"
+            class="form-control" 
+            #cellPhone="ngModel"
+            placeholder="0123456789" />
+          <small class="hint">Enter 1-20 digits (no spaces or symbols)</small>
+          <div *ngIf="cellPhone.invalid && cellPhone.touched" class="error-message">
+            <span *ngIf="cellPhone.errors?.['required']">Cell phone number is required</span>
+            <span *ngIf="cellPhone.errors?.['pattern']">Cell phone must be 1-20 digits</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Profile Image:</label>
+          <input type="file" (change)="onFileSelected($event)" accept="image/*" class="form-control" />
+        </div>
+
+        <div class="form-actions button-row">
+          <button type="submit" class="save-btn" [disabled]="!employeeForm.form.valid">Save</button>
+          <button type="button" class="cancel-btn" (click)="cancel()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

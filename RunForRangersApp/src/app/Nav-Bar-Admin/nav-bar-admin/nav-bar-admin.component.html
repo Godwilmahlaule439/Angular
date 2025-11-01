@@ -1,0 +1,63 @@
+<aside class="sidebar">
+  <h2 class="logo">RunForRangers</h2>
+  <p class="admin-label">{{adminData.firstName}}  {{adminData.surname}}</p>
+  <nav>
+    <ul>
+       <li [class.active]="isActiveRoute('dashboard')">
+        <a (click)="navigateToHelp()"><i class="fas fa-hands-helping"></i>Help</a>
+      </li>
+      <li [class.active]="isActiveRoute('dashboard')">
+        <a (click)="navigateToDashboard()"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+      </li>
+      <li [class.active]="isActiveRoute('products')"*ngIf="adminData.enableProductCRUD">
+        <a (click)="navigateToProducts()"><i class="fas fa-box-open"></i> Products</a>
+      </li>
+      <li [class.active]="isActiveRoute('management') || isActiveRoute('management')">
+        <a (click)="navigateToManagement()"><i class="fas fa-users-cog"></i> Management</a>
+      </li>
+      <li [class.active]="isActiveRoute('/reports')" class="dropdown" *ngIf="adminData.enableReportCRUD">
+        <a (click)="toggleReportsDropdown()">Reports</a>
+        <ul class="dropdown-menu" [class.show]="showReportsDropdown">
+          <li><a (click)="navigateToOrganisationDonationReport()">Organisation Donation Report</a></li>
+          <li><a (click)="navigateToRunnerDonationReport()">Runner Donation Report</a></li>
+          <li><a (click)="navigateToSalesReport()">Sales Report</a></li>
+          <li><a (click)="navigateToExpenditureReport()">Expenditure report</a></li>
+          <!-- <li><a (click)="navigateToPerformanceReport()">Performance Report</a></li>  -->
+        </ul>
+      </li>
+      <li [class.active]="isActiveRoute('orders')" *ngIf="adminData.enableOrderCRUD">
+        <a (click)="navigateToOrders()"><i class="fas fa-shopping-cart"></i> Orders</a>
+      </li>
+      <li [class.active]="isActiveRoute('events')" *ngIf="adminData.enableEventCRUD">
+        <a (click)="nagivateToEvents()"><i class="fas fa-calendar-alt"></i> Events</a>
+      </li>
+      <li [class.active]="isActiveRoute('expenditurehome') || isActiveRoute('expenditure') " *ngIf="adminData.enableExpenditureCRUD">
+        <a (click)="navigateToExpenditures()"><i class="fas fa-money-bill-wave"></i> Expenditure</a>
+      </li>
+      <li [class.active]="isActiveRoute('donations')" *ngIf="adminData.enableDonationCRUD">
+        <a (click)="navigateToDonation()"><i class="fas fa-hand-holding-heart"></i> Donations</a>
+      </li>
+      <li [class.active]="isActiveRoute('runners')" *ngIf="adminData.enableRunnerCRUD">
+        <a (click)="navigateToRunner()"><i class="fas fa-running"></i> Runner</a>
+      </li>
+      <li [class.active]="isActiveRoute('employees')" *ngIf="adminData.enableEmployeeCRUD">
+        <a (click)="navigateToEmployees()"><i class="fas fa-id-badge"></i> Employees</a>
+      </li>
+      <li [class.active]="isActiveRoute('inventory')" *ngIf="adminData.enableInventoryCRUD">
+        <a (click)="navigateToInventory()"><i class="fas fa-warehouse"></i> Inventory</a>
+      </li>
+      <li [class.active]="isActiveRoute('delivery')" *ngIf="adminData.enableDeliveryCRUD">
+        <a (click)="navigateToDelivery()"><i class="fas fa-truck"></i> Delivery</a>
+      </li>
+      <li [class.active]="isActiveRoute('settings')">
+        <a (click)="navigateToSettings()"><i class="fas fa-cog"></i> Profile</a>
+      </li>
+      <li [class.active]="isActiveRoute('otp-configure')">
+         <a (click)="navigateToOTP()"><i class="fas fa-cog"></i> OTP Timer</a>
+      </li>
+      <li>
+        <a (click)="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+      </li>
+    </ul>
+  </nav>
+</aside>

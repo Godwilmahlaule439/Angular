@@ -1,0 +1,324 @@
+<!-- Admin Dashboard -->
+<app-nav-bar-admin></app-nav-bar-admin>
+
+<div class="dashboard-container container-fluid w-100">
+  <!-- Header with Settings -->
+  <div class="dashboard-header w-100">
+    <div class="header-content">
+      <h1 class="dashboard-title">Admin Dashboard</h1>
+      <div class="header-actions">
+        <button class="btn btn-outline-primary me-2" (click)="refreshData()" [disabled]="isLoading">
+          <i class="fas fa-sync-alt me-2"></i>
+          {{ isLoading ? 'Loading...' : 'Refresh' }}
+        </button>
+        <button class="btn btn-primary" (click)="toggleSettings()">
+          <i class="fas fa-cog me-2"></i>Settings
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="filter-controls">
+      <label for="monthFilter">Filter by Period:</label>
+      <select id="monthFilter" [(ngModel)]="selectedFilter" (ngModelChange)="onFilterChange()" class="form-select">
+        <option value="3">Last 3 Months</option>
+        <option value="6">Last 6 Months</option>
+        <option value="12">Last 12 Months</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="alert alert-danger">
+    <i class="fas fa-exclamation-triangle me-2"></i>
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner-border text-primary" role="status">
+      <span class="sr-only">Loading...</span>
+    </div>
+    <p>Loading dashboard data...</p>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div *ngIf="!isLoading && !error" class="dashboard-content">
+    
+    <!-- Analytics Cards -->
+    <div class="analytics-grid">
+      <div class="analytics-card primary">
+        <div class="card-icon">
+          <i class="fas fa-users"></i>
+        </div>
+        <div class="card-content">
+          <h3 class="card-value">{{ analytics.totalUsers | number }}</h3>
+          <p class="card-label">Total Users</p>
+        </div>
+        <div class="card-action">
+          <button class="btn-link" (click)="navigateToUsers()">View Details</button>
+        </div>
+      </div>
+
+      <div class="analytics-card success">
+        <div class="card-icon">
+          <i class="fas fa-dollar-sign"></i>
+        </div>
+        <div class="card-content">
+          <h3 class="card-value">R{{ analytics.totalSales | number:'1.2-2' }}</h3>
+          <p class="card-label">Total Sales</p>
+        </div>
+        <div class="card-action">
+          <button class="btn-link" (click)="navigateToOrders()">View Orders</button>
+        </div>
+      </div>
+
+      <div class="analytics-card warning">
+        <div class="card-icon">
+          <i class="fas fa-user-tie"></i>
+        </div>
+        <div class="card-content">
+          <h3 class="card-value">{{ analytics.totalEmployees | number }}</h3>
+          <p class="card-label">Total Employees</p>
+        </div>
+        <div class="card-action">
+          <button class="btn-link">Manage Staff</button>
+        </div>
+      </div>
+
+      <div class="analytics-card info">
+        <div class="card-icon">
+          <i class="fas fa-running"></i>
+        </div>
+        <div class="card-content">
+          <h3 class="card-value">{{ analytics.totalRunners | number }}</h3>
+          <p class="card-label">Total Runners</p>
+        </div>
+        <div class="card-action">
+          <button class="btn-link">View Runners</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section">
+      <div class="row">
+        <!-- Orders Chart -->
+        <div class="col-md-6 mb-4">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Orders per Month</h4>
+            </div>
+            <div class="chart-container">
+              <canvas id="ordersChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Donations Chart -->
+        <div class="col-md-6 mb-4">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Donations per Month</h4>
+            </div>
+            <div class="chart-container">
+              <canvas id="donationsChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- New Users Chart -->
+        <div class="col-md-6 mb-4">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>New Users per Month</h4>
+            </div>
+            <div class="chart-container">
+              <canvas id="usersChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- New Runners Chart -->
+        <div class="col-md-6 mb-4">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>New Runners Distribution</h4>
+            </div>
+            <div class="chart-container">
+              <canvas id="runnersChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports Section -->
+    <div class="reports-section">
+      <div class="row">
+        <!-- Pending Deliveries -->
+        <div class="col-md-6 mb-4">
+          <div class="report-card">
+            <div class="report-header">
+              <h4>Pending Deliveries</h4>
+              <span class="badge badge-warning">{{ analytics.pendingDeliveries }} pending</span>
+            </div>
+            <div class="report-content">
+              <div *ngIf="pendingDeliveries.length === 0" class="no-data">
+                <i class="fas fa-check-circle text-success"></i>
+                <p>No pending deliveries</p>
+              </div>
+              <div *ngIf="pendingDeliveries.length > 0" class="table-responsive">
+                <table class="table table-sm">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let delivery of pendingDeliveries.slice(0, 5)">
+                      <td>{{ delivery.deliveryId }}</td>
+                      <td>{{ delivery.deliveryDate | date:'short' }}</td>
+                      <td>
+                        <span class="badge badge-warning">{{ delivery.deliveryStatus }}</span>
+                      </td>
+                      <td>
+                        <button class="btn btn-sm btn-outline-primary">View</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="text-center mt-2">
+                  <button class="btn btn-sm btn-primary" (click)="navigateToDeliveries()">
+                    View All Deliveries
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Low Stock Inventory -->
+        <div class="col-md-6 mb-4">
+          <div class="report-card">
+            <div class="report-header">
+              <h4>Low Stock Items</h4>
+              <span class="badge badge-danger">{{ analytics.lowStockItems }} items</span>
+            </div>
+            <div class="report-content">
+              <div *ngIf="lowStockInventory.length === 0" class="no-data">
+                <i class="fas fa-check-circle text-success"></i>
+                <p>All items well stocked</p>
+              </div>
+              <div *ngIf="lowStockInventory.length > 0" class="table-responsive">
+                <table class="table table-sm">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Current</th>
+                      <th>Min Stock</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let item of lowStockInventory">
+                      <td>{{ item.productName }}</td>
+                      <td>
+                        <span class="text-danger">{{ item.currentStock }}</span>
+                      </td>
+                      <td>{{ item.minStock }}</td>
+                      <td>
+                        <button class="btn btn-sm btn-outline-warning">Reorder</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="text-center mt-2">
+                  <button class="btn btn-sm btn-warning" (click)="navigateToInventory()">
+                    Manage Inventory
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div *ngIf="showSettings" class="settings-overlay" (click)="showSettings = false">
+    <div class="settings-modal" (click)="$event.stopPropagation()">
+      <div class="settings-header">
+        <h3>Dashboard Settings</h3>
+        <button class="btn-close" (click)="showSettings = false">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <div class="settings-content">
+        <form (ngSubmit)="saveSettings()">
+          <div class="form-group">
+            <label for="youtubeUrl">YouTube Video URL (for Home Page):</label>
+            <input 
+              type="url" 
+              id="youtubeUrl" 
+              [(ngModel)]="settings.youtubeVideoUrl" 
+              name="youtubeUrl"
+              class="form-control"
+              placeholder="https://www.youtube.com/embed/..."
+              required>
+            <small class="form-text text-muted">
+              Use the embed URL format: https://www.youtube.com/embed/VIDEO_ID
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="companyName">Company Name:</label>
+            <input 
+              type="text" 
+              id="companyName" 
+              [(ngModel)]="settings.companyName" 
+              name="companyName"
+              class="form-control"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="contactEmail">Contact Email:</label>
+            <input 
+              type="email" 
+              id="contactEmail" 
+              [(ngModel)]="settings.contactEmail" 
+              name="contactEmail"
+              class="form-control"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="welcomeMessage">Welcome Message (Home Page):</label>
+            <textarea 
+              id="welcomeMessage" 
+              [(ngModel)]="settings.welcomeMessage" 
+              name="welcomeMessage"
+              class="form-control"
+              rows="3"
+              required></textarea>
+          </div>
+
+          <div class="settings-actions">
+            <button type="button" class="btn btn-secondary me-2" (click)="showSettings = false">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary">
+              Save Settings
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

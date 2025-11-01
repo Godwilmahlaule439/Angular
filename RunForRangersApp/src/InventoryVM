@@ -1,0 +1,21 @@
+public class InventoryVM
+{
+    [Required]
+    public int ProductId { get; set; }
+
+    [Required]
+    [StringLength(500, MinimumLength = 1)]
+    public string Description { get; set; }
+
+    [Required]
+    [Range(0, int.MaxValue, ErrorMessage = "Quantity must be non-negative")]
+    public int Quantity { get; set; }
+
+    public string? ImageUrl { get; set; }
+
+    [Required]
+    public int ProductColorId { get; set; }
+
+    [Required]
+    public int ProductSizeId { get; set; }
+}

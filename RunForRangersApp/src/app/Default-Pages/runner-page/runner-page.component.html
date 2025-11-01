@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranger Race</title>
+  <link rel="stylesheet" href="runner-page.component.css" />
+</head>
+<body>
+  <header>
+  <a href="#" class="logo">RR</a>
+  
+  <nav>
+    <ul>
+      <li><a (click)="navigateToRunnerpage()">Home</a></li>
+      <li><a (click)="navigateToAbout()">About</a></li>
+      <li><a>Event</a></li>
+      <li><a (click)="navigateYToHelp()">Help</a></li>
+      <li><a (click)="navigateToShop()">Shop</a></li>
+      <li *ngIf="isUserLoggedIn() && currentUser && currentUser.roleId === 2">
+        <a (click)="navigateToRunnerMilestone()">Milestone</a>
+      </li>
+      <li *ngIf="isUserLoggedIn()"><a (click)="openEditProfile()">Profile</a></li>
+      <li *ngIf="isUserLoggedIn()"><a (click)="logout()">Logout</a></li>
+    </ul>
+  </nav>
+  
+  <!-- Show auth buttons if not logged in -->
+  <div class="auth-btns" *ngIf="!isUserLoggedIn()">
+    <button (click)="navigateToSignIn()" class="btn">Sign In</button>
+    <button (click)="navigateToRegister()" class="btn">Register</button>
+  </div>
+  
+  <!-- Show user profile if logged in -->
+<div class="user-profile-container" *ngIf="isUserLoggedIn() && currentUser">
+  <div class="user-profile-summary">
+    <div class="user-image-container">
+      <!-- Show profile image if it exists -->
+      <img 
+        *ngIf="currentUser.profileImageBase64" 
+        [src]="currentUser.profileImageBase64" 
+        alt="Profile Image"
+        class="user-profile-img"
+      />
+      
+      <!-- Fallback avatar if no image -->
+      <div *ngIf="!currentUser.profileImageBase64" class="user-avatar-fallback">
+        {{ getInitials(currentUser.firstName, currentUser.surname) }}
+      </div>
+    </div>
+
+    <label>{{ currentUser.firstName }}</label>
+  </div>
+</div>
+
+</header>
+
+  <!-- Banner -->
+  <div class="banner">
+    <p class="banner-text">Challenge yourself with the ultimate endurance test</p>
+  </div>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <img class="hero-img" src="/../assets/Images/RFRHome.jpg" alt="Run For Rangers event image"/>-->
+    <div class="hero-content">
+      <h1 class="hero-title">Are you as tough as a ranger?</h1>
+      <p class="hero-subtitle">Test your limits in the most challenging race designed by park rangers</p>
+    </div>
+    <div class="hero-content"  *ngIf="isUserLoggedIn()">
+      <h1 class="hero-title">Can You Go The Distance?</h1>
+      <button class="hero-btn"  >Let Run</button>
+    </div>
+  </section>
+
+  <!-- Video Section -->
+  <div class="video-wrapper">
+    <div class="video-container">
+      <iframe
+        width="560"
+        height="315"
+        src="https://www.youtube.com/embed/XxUrC1v8zp8"
+        title="YouTube video player"
+        frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen>
+      </iframe>
+    </div>
+
+
+
+  </div>
+
+  <!-- Testimonials Section -->
+  <section class="testimonials">
+    <div class="testimonials-header">
+      <h2 class="section-title">Testimonials</h2>
+      <p class="section-subtitle">Hear from our brave participants</p>
+    </div>
+
+    <div class="testimonials-grid">
+      <!-- Row 1 -->
+      <div class="testimonial-card">
+        <p class="quote">"Challenging but worth it"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card">
+        <p class="quote">"Let's Go"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card">
+        <p class="quote">"Quote"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="testimonial-card">
+        <p class="quote">"A Better Environment For All"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card">
+        <p class="quote">"That was fulfilling"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card">
+        <p class="quote">"Enjoyed it"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="language-selector">🌐</div>
+    <div class="social-icons">
+      <div class="social-icon">𝕏</div>
+      <div class="social-icon">📷</div>
+      <div class="social-icon">▶️</div>
+      <div class="social-icon">in</div>
+    </div>
+  </footer>
+</body>

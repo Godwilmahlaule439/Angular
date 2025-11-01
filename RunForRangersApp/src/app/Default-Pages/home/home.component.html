@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranger Race</title>
+  <link rel="stylesheet" href="home.component.css" />
+</head>
+<body>
+  <!-- Header -->
+  <app-nav-bar-default></app-nav-bar-default>
+
+  <!-- Banner -->
+  <div class="banner">
+    <p class="banner-text">Challenge yourself with the ultimate endurance test</p>
+  </div>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <img class="hero-img" src="/../assets/Images/RFRHome.jpg" alt="Run For Rangers event image"/>
+    <div class="hero-content">
+      <h1 class="hero-title">Are you as tough as a ranger?</h1>
+      <p class="hero-subtitle">Test your limits in the most challenging race designed by park rangers</p>
+      <button class="hero-btn" (click)="navigateToRegister()">Register</button>
+    </div>
+   
+  </section>
+
+  <!-- Video Section -->
+  <div class="video-wrapper">
+    <div class="video-container">
+      <iframe
+        width="560"
+        height="315"
+        [src]="youtubeVideoUrl"
+        title="YouTube video player"
+        frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen>
+      </iframe>
+    </div>
+
+<section class="donation-section">
+  <div class="donation-form">
+    <h2>Make a Donation to our cause below!</h2>
+    <div class="input-group">
+       <p>Secure Payment 🔐</p>
+       <br>
+      <input type="number" class="amount-input" [(ngModel)]="donation.amount" placeholder="Amount">
+    </div>
+    <div class="button-group">
+      <button class="btn btn-outline" (click)="setDonationAmount(100)">R100</button>
+      <button class="btn btn-outline" (click)="setDonationAmount(200)">R200</button>
+      <button class="btn btn-outline" (click)="setDonationAmount(500)">R500</button>
+    </div>
+    <button class="btn btn-filled" (click)="submitDonation()">Pay</button>
+
+  </div>
+</section>
+
+  </div>
+
+
+  <!-- Testimonials Section -->
+  <section class="testimonials">
+    <div class="testimonials-header">
+      <h2 class="section-title">Testimonials</h2>
+      <p class="section-subtitle">Hear from our brave participants</p>
+    </div>
+
+    <div class="testimonials-grid">
+      <!-- Row 1 -->
+      <div class="testimonial-card">
+        <p class="quote">"Challenging but worth it"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card">
+        <p class="quote">"Let's Go"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card">
+        <p class="quote">"Quote"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="testimonial-card">
+        <p class="quote">"A Better Environment For All"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card">
+        <p class="quote">"That was fulfilling"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card">
+        <p class="quote">"Enjoyed it"</p>
+        <div class="testimonial-author">
+          <img src="" alt="Author" class="author-avatar" />
+          <div class="author-info">
+            <div class="author-name">Title</div>
+            <div class="author-description">Description</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="language-selector">🌐</div>
+    <div class="social-icons">
+      <div class="social-icon">𝕏</div>
+      <div class="social-icon">📷</div>
+      <div class="social-icon">▶️</div>
+      <div class="social-icon">in</div>
+    </div>
+  </footer>
+</body>

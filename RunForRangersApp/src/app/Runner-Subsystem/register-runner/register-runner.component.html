@@ -1,0 +1,195 @@
+<div class="container">
+  <!-- Navigation Bar -->
+  <app-nav-bar-default></app-nav-bar-default>
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a routerLink="/home">Home</a> / Register Runner
+  </div>
+
+  <!-- ✅ User Info Banner -->
+  <div *ngIf="userInfo" class="user-banner alert alert-info">
+    <h5>{{ userInfo.firstName }} {{ userInfo.surname }}</h5>
+    <p>Email: {{ userInfo.email }}</p>
+  </div>
+
+  <!-- Main -->
+  <main>
+    <div *ngIf="isLoading" class="loading-overlay">
+      <div class="spinner-border text-success"></div>
+    </div>
+    <div class="register-container">
+      <h1>Register New Runner</h1>
+
+      <form class="register-form" (ngSubmit)="saveRunner()" #runnerForm="ngForm">
+
+        <!-- Profile Image -->
+        <div class="form-group">
+          <label [class]="getLabelClass('ProfileImage')" for="runnerImage">Profile Image</label>
+          <div class="image-upload-container">
+            <input
+              type="file"
+              id="runnerImage"
+              name="runnerImage"
+              accept="image/jpeg,image/png,image/gif"
+              (change)="onFileSelected($event)"
+              [class]="getInputClass('ProfileImage')"
+              style="display: none;">
+            <div class="image-preview-container" (click)="triggerFileInput()">
+              <div *ngIf="!selectedImagePreview" class="upload-placeholder">
+                <i class="fas fa-camera"></i>
+                <span>Click to upload profile picture</span>
+              </div>
+              <img *ngIf="selectedImagePreview" [src]="selectedImagePreview" alt="Profile preview" class="image-preview">
+            </div>
+            <div class="image-buttons">
+              <button type="button" class="btn-secondary" (click)="triggerFileInput()">
+                {{ selectedImagePreview ? 'Change Picture' : 'Upload Picture' }}
+              </button>
+              <button *ngIf="selectedImagePreview" type="button" class="btn-danger" (click)="removeImage()">
+                Remove Picture
+              </button>
+            </div>
+          </div>
+          <div *ngIf="errorMessages['ProfileImage'] && isSubmitted" class="invalid-feedback">
+            {{ errorMessages['ProfileImage'] }}
+          </div>
+        </div>
+
+        <!-- ID Number -->
+        <div class="form-group">
+          <label [class]="getLabelClass('idNumber')" for="IDNumber">ID Number</label>
+          <input
+            type="text"
+            id="IDNumber"
+            name="IDNumber"
+            [(ngModel)]="newRunner.idNumber"
+            class="form-control"
+            placeholder="Enter your 13-digit ID number"
+            [ngClass]="getInputClass('idNumber')"
+            required />
+          <div *ngIf="errorMessages['idNumber'] && isSubmitted" class="invalid-feedback">
+            {{ errorMessages['idNumber'] }}
+          </div>
+        </div>
+
+        <!-- Country of Residence -->
+        <div class="form-group">
+          <label [class]="getLabelClass('countryOfResidence')" for="CountryOfResidence">
+            Country of Residence
+          </label>
+          <ng-select
+            class="custom-select"
+            [items]="countries"
+            bindLabel="countryName"
+            bindValue="countryName"
+            [(ngModel)]="newRunner.countryOfResidence"
+            name="CountryOfResidence"
+            [searchable]="true"
+            placeholder="Search and select your country"
+            [ngClass]="{'form-control': true, 'error-input': getInputClass('countryOfResidence') === 'error-input'}"
+            required>
+          </ng-select>
+        </div>
+
+        <!-- Nationality -->
+        <div class="form-group">
+          <label [class]="getLabelClass('nationality')" for="Nationality">
+            Nationality
+          </label>
+          <ng-select
+            class="custom-select"
+            [items]="countries"
+            bindLabel="countryName"
+            bindValue="countryName"
+            [(ngModel)]="newRunner.nationality"
+            name="Nationality"
+            [searchable]="true"
+            placeholder="Search and select nationality"
+            [ngClass]="{'form-control': true, 'error-input': getInputClass('nationality') === 'error-input'}"
+            required>
+          </ng-select>
+        </div>
+
+        <!-- Allergies -->
+        <div class="form-group">
+          <label [class]="getLabelClass('allergies')" for="Allergies">Allergies</label>
+          <input
+            type="text"
+            id="Allergies"
+            name="Allergies"
+            [(ngModel)]="newRunner.allergies"
+            class="form-control"
+            placeholder="E.g. Peanuts, Latex"
+            [ngClass]="getInputClass('allergies')" />
+          <div *ngIf="errorMessages['allergies'] && isSubmitted" class="invalid-feedback">
+            {{ errorMessages['allergies'] }}
+          </div>
+        </div>
+
+        <!-- Shoe Size -->
+        <div class="form-group">
+          <label [class]="getLabelClass('shoeSize')" for="ShoeSize">Shoe Size</label>
+          <input
+            type="text"
+            id="ShoeSize"
+            name="ShoeSize"
+            [(ngModel)]="newRunner.shoeSize"
+            class="form-control"
+            placeholder="E.g. 9 or 43"
+            [ngClass]="getInputClass('shoeSize')" />
+          <div *ngIf="errorMessages['shoeSize'] && isSubmitted" class="invalid-feedback">
+            {{ errorMessages['shoeSize'] }}
+          </div>
+        </div>
+
+        <!-- Medical History -->
+        <div class="form-group">
+          <label [class]="getLabelClass('medicalHistory')" for="MedicalHistory">Medical History</label>
+          <textarea
+            id="MedicalHistory"
+            name="MedicalHistory"
+            [(ngModel)]="newRunner.medicalHistory"
+            class="form-control"
+            rows="3"
+            placeholder="Mention any conditions we should know about"
+            [ngClass]="getInputClass('medicalHistory')">
+          </textarea>
+          <div *ngIf="errorMessages['medicalHistory'] && isSubmitted" class="invalid-feedback">
+            {{ errorMessages['medicalHistory'] }}
+          </div>
+        </div>
+
+        <!-- Clothing Size -->
+        <div class="form-group">
+          <label [class]="getLabelClass('clothingSize')" for="ClothingSize">Clothing Size</label>
+          <input
+            type="text"
+            id="ClothingSize"
+            name="ClothingSize"
+            [(ngModel)]="newRunner.clothingSize"
+            class="form-control"
+            placeholder="E.g. S, M, L, XL"
+            [ngClass]="getInputClass('clothingSize')" />
+          <div *ngIf="errorMessages['clothingSize'] && isSubmitted" class="invalid-feedback">
+            {{ errorMessages['clothingSize'] }}
+          </div>
+        </div>
+
+        <!-- General Error -->
+        <div *ngIf="errorMessages['general']" class="alert alert-danger">
+          {{ errorMessages['general'] }}
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn btn-register" [disabled]="!runnerForm.form.valid || isLoading">
+          {{ isLoading ? 'Registering...' : 'Register' }}
+        </button>
+
+        <div class="sign-in-link">
+          <a routerLink="/runner-page">Back to Runner Page</a>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
