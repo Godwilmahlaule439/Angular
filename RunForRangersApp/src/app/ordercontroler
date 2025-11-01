@@ -1,0 +1,1714 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using RunForRangersAPI.Models;
+using RunForRangersAPI.Models.Dellivery_Management_Models;
+using RunForRangersAPI.Models.OnlineStore_models;
+using RunForRangersAPI.Models.OnlineStore_Models;
+using RunForRangersAPI.Models.StandAlone_Models;
+using RunForRangersAPI.Models.User_Management_Models;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace RunForRangersAPI.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class OnlineStoreController : ControllerBase
+    {
+        private readonly RunForRangersDBContext _context;
+
+        public OnlineStoreController(RunForRangersDBContext context)
+        {
+            _context = context;
+        }
+        // GET: api/OnlineStore/Orders
+        [HttpGet("Orders")]
+        public async Task<ActionResult<IEnumerable<OrderDashboardDto>>> GetAllOrders()
+        {
+            try
+            {
+                var orders = await _context.Order
+                    .Where(o => new[] { 3, 4, 5 }.Contains(o.OrderStatusId))
+                    .Include(o => o.User)
+                    .Include(o => o.OrderInvoice)
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa != null ? sa.City : null)
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa != null ? sa.Province : null)
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa != null ? sa.Country : null)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba != null ? ba.City : null)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba != null ? ba.Province : null)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba != null ? ba.Country : null)
+                    .Include(o => o.OrderStatus)
+                    .Include(o => o.DeliveryAmount)
+                    .OrderByDescending(o => o.CreatedAt) // Add ordering by most recent first
+                    .ToListAsync();
+
+                // In your first GetAllOrders method, change this part:
+                var response = orders.Select(order => new OrderDashboardDto // Changed from OrderResponseDto
+                {
+                    OrderId = order.OrderId,
+                    UserId = order.UserId,
+                    CartId = order.CartId,
+                    ShippingAddressId = order.ShippingAddressId ?? 0,
+                    BillingAddressId = order.BillingAddressId,
+                    OrderStatusId = order.OrderStatusId,
+                    OrderStatusName = order.OrderStatus?.OrderStatusName ?? "Unknown",
+                    OrderInvoiceId = order.OrderInvoiceId ?? 0,
+                    DeliveryAmountId = order.DeliveryAmountId ?? 0,
+                    DeliveryAmount = order.DeliveryAmount?.FeeAmount ?? 0,
+                    TotalAmount = order.TotalAmount,
+                    CreatedAt = order.CreatedAt,
+                    User = order.User != null ? new UserDto // Add this User property
+                    {
+                        UserId = order.User.UserId,
+                        FirstName = order.User.FirstName ?? "Unknown",
+                        Surname = order.User.Surname ?? "Unknown",
+                        Email = order.User.Email ?? "Unknown"
+                    } : null,
+                    ShippingAddress = order.ShippingAddress != null ? new UserAddressDto
+                    {
+                        UserAddressId = order.ShippingAddress.UserAddressId,
+                        StreetAddress = order.ShippingAddress.StreetAddress,
+                        Suburb = order.ShippingAddress.Suburb,
+                        PostalCode = order.ShippingAddress.PostalCode,
+                        CityId = order.ShippingAddress.CityId,
+                        CityName = order.ShippingAddress.City?.CityName ?? "Unknown",
+                        ProvinceId = order.ShippingAddress.ProvinceId,
+                        ProvinceName = order.ShippingAddress.Province?.ProvinceName ?? "Unknown",
+                        CountryId = order.ShippingAddress.CountryId,
+                        CountryName = order.ShippingAddress.Country?.CountryName ?? "Unknown",
+                        IsDefault = order.ShippingAddress.IsDefault
+                    } : null,
+                    BillingAddress = order.BillingAddress != null ? new UserAddressDto
+                    {
+                        UserAddressId = order.BillingAddress.UserAddressId,
+                        StreetAddress = order.BillingAddress.StreetAddress,
+                        Suburb = order.BillingAddress.Suburb,
+                        PostalCode = order.BillingAddress.PostalCode,
+                        CityId = order.BillingAddress.CityId,
+                        CityName = order.BillingAddress.City?.CityName ?? "Unknown",
+                        ProvinceId = order.BillingAddress.ProvinceId,
+                        ProvinceName = order.BillingAddress.Province?.ProvinceName ?? "Unknown",
+                        CountryId = order.BillingAddress.CountryId,
+                        CountryName = order.BillingAddress.Country?.CountryName ?? "Unknown",
+                        IsDefault = order.BillingAddress.IsDefault
+                    } : null
+                }).ToList();
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Failed to retrieve orders",
+                    details = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+        }
+
+        // Optional: Add a method with pagination for better performance with large datasets
+        [HttpGet("Orders/Paged")]
+        public async Task<ActionResult<PagedOrderDashboardResponseDto>> GetAllOrdersPaged(int page = 1, int pageSize = 10)
+        {
+            try
+            {
+                var query = _context.Order
+                    .Where(o => new[] { 3, 4, 5 }.Contains(o.OrderStatusId))
+                    .Include(o => o.User)
+                    .Include(o => o.OrderInvoice)
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa != null ? sa.City : null)
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa != null ? sa.Province : null)
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa != null ? sa.Country : null)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba != null ? ba.City : null)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba != null ? ba.Province : null)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba != null ? ba.Country : null)
+                    .Include(o => o.OrderStatus)
+                    .Include(o => o.DeliveryAmount)
+                    .OrderByDescending(o => o.CreatedAt);
+
+                var totalCount = await query.CountAsync();
+                var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+
+                var orders = await query
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var orderDtos = orders.Select(order => new OrderDashboardDto
+                {
+                    OrderId = order.OrderId,
+                    UserId = order.UserId,
+                    CartId = order.CartId,
+                    ShippingAddressId = order.ShippingAddressId ?? 0,
+                    BillingAddressId = order.BillingAddressId,
+                    OrderStatusId = order.OrderStatusId,
+                    OrderStatusName = order.OrderStatus?.OrderStatusName ?? "Unknown",
+                    OrderInvoiceId = order.OrderInvoiceId ?? 0,
+                    DeliveryAmountId = order.DeliveryAmountId ?? 0,
+                    DeliveryAmount = order.DeliveryAmount?.FeeAmount ?? 0,
+                    TotalAmount = order.TotalAmount,
+                    CreatedAt = order.CreatedAt,
+
+                    ShippingAddress = order.ShippingAddress != null ? new UserAddressDto
+                    {
+                        UserAddressId = order.ShippingAddress.UserAddressId,
+                        StreetAddress = order.ShippingAddress.StreetAddress,
+                        Suburb = order.ShippingAddress.Suburb,
+                        PostalCode = order.ShippingAddress.PostalCode,
+                        CityId = order.ShippingAddress.CityId,
+                        CityName = order.ShippingAddress.City?.CityName ?? "Unknown",
+                        ProvinceId = order.ShippingAddress.ProvinceId,
+                        ProvinceName = order.ShippingAddress.Province?.ProvinceName ?? "Unknown",
+                        CountryId = order.ShippingAddress.CountryId,
+                        CountryName = order.ShippingAddress.Country?.CountryName ?? "Unknown",
+                        IsDefault = order.ShippingAddress.IsDefault
+                    } : null,
+                    BillingAddress = order.BillingAddress != null ? new UserAddressDto
+                    {
+                        UserAddressId = order.BillingAddress.UserAddressId,
+                        StreetAddress = order.BillingAddress.StreetAddress,
+                        Suburb = order.BillingAddress.Suburb,
+                        PostalCode = order.BillingAddress.PostalCode,
+                        CityId = order.BillingAddress.CityId,
+                        CityName = order.BillingAddress.City?.CityName ?? "Unknown",
+                        ProvinceId = order.BillingAddress.ProvinceId,
+                        ProvinceName = order.BillingAddress.Province?.ProvinceName ?? "Unknown",
+                        CountryId = order.BillingAddress.CountryId,
+                        CountryName = order.BillingAddress.Country?.CountryName ?? "Unknown",
+                        IsDefault = order.BillingAddress.IsDefault
+                    } : null
+                }).ToList();
+
+                var response = new PagedOrderDashboardResponseDto
+                {
+                    Orders = orderDtos,
+                    CurrentPage = page,
+                    PageSize = pageSize,
+                    TotalCount = totalCount,
+                    TotalPages = totalPages,
+                    HasNextPage = page < totalPages,
+                    HasPreviousPage = page > 1
+                };
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Failed to retrieve orders",
+                    details = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+        }
+
+        // DTO for paginated response
+        public class PagedOrderDashboardResponseDto
+        {
+            public List<OrderDashboardDto> Orders { get; set; }
+            public int CurrentPage { get; set; }
+            public int PageSize { get; set; }
+            public int TotalCount { get; set; }
+            public int TotalPages { get; set; }
+            public bool HasNextPage { get; set; }
+            public bool HasPreviousPage { get; set; }
+        }
+
+        // DTO specifically for dashboard orders (includes user info)
+        public class OrderDashboardDto
+        {
+            public int OrderId { get; set; }
+            public int UserId { get; set; }
+            public int CartId { get; set; }
+            public int ShippingAddressId { get; set; }
+            public int? BillingAddressId { get; set; }
+            public int OrderStatusId { get; set; }
+            public string OrderStatusName { get; set; }
+            public int OrderInvoiceId { get; set; }
+            public int DeliveryAmountId { get; set; }
+            public decimal DeliveryAmount { get; set; }
+            public decimal TotalAmount { get; set; }
+            public DateTime CreatedAt { get; set; }
+            public UserDto User { get; set; }
+            public UserAddressDto ShippingAddress { get; set; }
+            public UserAddressDto BillingAddress { get; set; }
+            public string Message { get; set; }
+        }
+
+        // User DTO for dashboard
+        public class UserDto
+        {
+            public int UserId { get; set; }
+            public string FirstName { get; set; }
+            public string Surname { get; set; }
+            public string Email { get; set; }
+        }
+
+        // GET: api/OnlineStore/Orders/{orderId}/Invoice
+        [HttpGet("Orders/{orderId}/Invoice")]
+        public async Task<ActionResult<OrderInvoiceDto>> GetOrderInvoice(int orderId)
+        {
+            var invoice = await _context.OrderInvoice
+                .Include(oi => oi.Vat)
+                .FirstOrDefaultAsync(oi => oi.OrderId == orderId);
+
+            if (invoice == null)
+                return NotFound("Invoice not found.");
+
+            return Ok(new OrderInvoiceDto
+            {
+                OrderInvoiceId = invoice.OrderInvoiceId,
+                OrderId = invoice.OrderId,
+                InvoiceNumber = invoice.InvoiceNumber,
+                BillingAddress = invoice.BillingAddress,
+                IssuedAt = invoice.IssuedAt,
+                DueDate = invoice.DueDate,
+                Tax = invoice.Tax,
+                DeliveryAmount = invoice.DeliveryAmount,
+                PaymentStatus = invoice.PaymentStatus,
+                PaymentReference = invoice.PaymentReference,
+                VatRate = invoice.Vat?.VatRate ?? 0
+            });
+        }
+
+       
+
+        public class OrderInvoiceDto
+        {
+            public int OrderInvoiceId { get; set; }
+            public int OrderId { get; set; }
+            public string InvoiceNumber { get; set; }
+            public string BillingAddress { get; set; }
+            public DateTime IssuedAt { get; set; }
+            public DateTime DueDate { get; set; }
+            public decimal Tax { get; set; }
+            public decimal DeliveryAmount { get; set; }
+            public string PaymentStatus { get; set; }
+            public string PaymentReference { get; set; }
+            public decimal VatRate { get; set; }
+        }
+
+        public class DetailedOrderResponseDto : OrderResponseDto
+        {
+            public UserDto User { get; set; }
+            public OrderInvoiceDto Invoice { get; set; }
+        }
+
+        // POST: api/OnlineStore/Carts
+        [HttpPost("Carts")]
+        public async Task<ActionResult<CartDto>> CreateCart([FromBody] CreateCartDto createCartDto)
+        {
+            try
+            {
+                var user = await _context.Users.FindAsync(createCartDto.UserId);
+                if (user == null)
+                {
+                    return NotFound("User not found.");
+                }
+
+                var cart = new Cart
+                {
+                    UserId = createCartDto.UserId,
+                    User = user,
+                    CartItems = new List<CartItem>()
+                };
+
+                foreach (var itemDto in createCartDto.CartItems)
+                {
+                    // Validate existence (optional but recommended)
+                    var product = await _context.Product.FindAsync(itemDto.ProductId);
+                    if (product == null) return BadRequest($"Product with ID {itemDto.ProductId} not found.");
+
+                    // Similarly validate ProductColor and ProductSize if needed
+
+                    var cartItem = new CartItem
+                    {
+                        ProductId = itemDto.ProductId,
+                        ProductColorId = itemDto.ProductColorId,
+                        ProductSizeId = itemDto.ProductSizeId,
+                        Quantity = itemDto.Quantity,
+                        Price = itemDto.Price  // Or set to product.Price if fetching dynamically
+                    };
+
+                    cart.CartItems.Add(cartItem);
+                }
+
+                _context.Cart.Add(cart);
+                await _context.SaveChangesAsync();
+
+                // Map to DTO for response
+                var cartDto = new CartDto
+                {
+                    CartId = cart.CartId,
+                    UserId = cart.UserId,
+                    CartItems = cart.CartItems.Select(ci => new CartItemDto
+                    {
+                        CartItemId = ci.CartItemId,
+                        CartId = ci.CartId,
+                        ProductId = ci.ProductId,
+                        ProductColorId = ci.ProductColorId,
+                        ProductSizeId = ci.ProductSizeId,
+                        Quantity = ci.Quantity,
+                        Price = ci.Price
+                    }).ToList()
+                };
+
+                return CreatedAtAction(nameof(GetActiveCart), new { userId = cart.UserId }, cartDto);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // Optional: POST api/OnlineStore/Carts/{cartId}/Items (for adding items later)
+        [HttpPost("Carts/{cartId}/Items")]
+        public async Task<ActionResult<CartItemDto>> AddCartItem(int cartId, [FromBody] CreateCartItemDto itemDto)
+        {
+            var cart = await _context.Cart.FindAsync(cartId);
+            if (cart == null) return NotFound("Cart not found.");
+
+            // Validate product etc.
+            var product = await _context.Product.FindAsync(itemDto.ProductId);
+            if (product == null) return BadRequest($"Product with ID {itemDto.ProductId} not found.");
+
+            var cartItem = new CartItem
+            {
+                CartId = cartId,
+                ProductId = itemDto.ProductId,
+                ProductColorId = itemDto.ProductColorId,
+                ProductSizeId = itemDto.ProductSizeId,
+                Quantity = itemDto.Quantity,
+                Price = itemDto.Price
+            };
+
+            _context.CartItems.Add(cartItem);
+            await _context.SaveChangesAsync();
+
+            var cartItemDto = new CartItemDto
+            {
+                CartItemId = cartItem.CartItemId,
+                CartId = cartItem.CartId,
+                ProductId = cartItem.ProductId,
+                ProductColorId = cartItem.ProductColorId,
+                ProductSizeId = cartItem.ProductSizeId,
+                Quantity = cartItem.Quantity,
+                Price = cartItem.Price
+            };
+
+            return CreatedAtAction(nameof(AddCartItem), new { cartId = cartId }, cartItemDto);
+        }
+
+        // Update GetActiveCart to return CartDto (for consistency)
+        [HttpGet("Carts/{userId}")]
+        public async Task<ActionResult<CartDto>> GetActiveCart(int userId)
+        {
+            try
+            {
+                var cart = await _context.Cart
+                    .Include(c => c.CartItems)  // No need for deeper includes unless adding product details to DTO
+                    .FirstOrDefaultAsync(c => c.UserId == userId);
+
+                if (cart == null)
+                {
+                    return Ok(new CartDto { CartId = 0, UserId = userId, CartItems = new List<CartItemDto>() });
+                }
+
+                var cartDto = new CartDto
+                {
+                    CartId = cart.CartId,
+                    UserId = cart.UserId,
+                    CartItems = cart.CartItems.Select(ci => new CartItemDto
+                    {
+                        CartItemId = ci.CartItemId,
+                        CartId = ci.CartId,
+                        ProductId = ci.ProductId,
+                        ProductColorId = ci.ProductColorId,
+                        ProductSizeId = ci.ProductSizeId,
+                        Quantity = ci.Quantity,
+                        Price = ci.Price
+                    }).ToList()
+                };
+
+                return Ok(cartDto);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // GET: api/OnlineStore/Users/{userId}/Addresses
+        [HttpGet("Users/{userId}/Addresses")]
+        public async Task<ActionResult<IEnumerable<UserAddressDto>>> GetUserAddresses(int userId)
+        {
+            var addresses = await _context.UserAddress
+                .Include(ua => ua.City)
+                .Include(ua => ua.Province)
+                .Include(ua => ua.Country)
+                .Where(ua => ua.UserId == userId)
+                .Select(ua => new UserAddressDto
+                {
+                    UserAddressId = ua.UserAddressId,
+                    StreetAddress = ua.StreetAddress,
+                    Suburb = ua.Suburb,
+                    PostalCode = ua.PostalCode,
+                    CityId = ua.CityId,
+                    CityName = ua.City.CityName,
+                    ProvinceId = ua.ProvinceId,
+                    ProvinceName = ua.Province.ProvinceName,
+                    CountryId = ua.CountryId,
+                    CountryName = ua.Country.CountryName,
+                    IsDefault = ua.IsDefault
+                })
+                .ToListAsync();
+
+            return Ok(addresses);
+        }
+
+        // POST: api/OnlineStore/Users/{userId}/Addresses
+        [HttpPost("Users/{userId}/Addresses")]
+        public async Task<ActionResult<UserAddressDto>> CreateUserAddress(int userId, [FromBody] CreateUserAddressDto addressDto)
+        {
+            try
+            {
+                // Validate user exists
+                var user = await _context.Users.FindAsync(userId);
+                if (user == null)
+                {
+                    return NotFound("User not found.");
+                }
+
+                // Set default values
+                const int SOUTH_AFRICA_COUNTRY_ID = 160;
+
+                var userAddress = new UserAddress
+                {
+                    UserId = userId,
+                    StreetAddress = addressDto.StreetAddress,
+                    Suburb = addressDto.Suburb,
+                    PostalCode = addressDto.PostalCode,
+                    CityId = addressDto.CityId,
+                    ProvinceId = addressDto.ProvinceId,
+                    CountryId = SOUTH_AFRICA_COUNTRY_ID,
+                    IsDefault = addressDto.IsDefault
+                };
+
+                // Validate South Africa location (future implementation)
+                //var validation = await ValidateSouthAfricaOnly(userAddress.ProvinceId, userAddress.CityId);
+                //if (!validation.isValid)
+                //{
+                //    return BadRequest(new { Message = validation.errorMessage });
+                //}
+
+                // If this is set as default, remove default from other addresses
+                if (addressDto.IsDefault)
+                {
+                    var existingDefaultAddresses = await _context.UserAddress
+                        .Where(ua => ua.UserId == userId && ua.IsDefault)
+                        .ToListAsync();
+
+                    foreach (var addr in existingDefaultAddresses)
+                    {
+                        addr.IsDefault = false;
+                    }
+                }
+
+                _context.UserAddress.Add(userAddress);
+                await _context.SaveChangesAsync();
+
+                // Get the complete address with navigation properties
+                var createdAddress = await _context.UserAddress
+                    .Include(ua => ua.City)
+                    .Include(ua => ua.Province)
+                    .Include(ua => ua.Country)
+                    .FirstOrDefaultAsync(ua => ua.UserAddressId == userAddress.UserAddressId);
+
+                var response = new UserAddressDto
+                {
+                    UserAddressId = createdAddress.UserAddressId,
+                    StreetAddress = createdAddress.StreetAddress,
+                    Suburb = createdAddress.Suburb,
+                    PostalCode = createdAddress.PostalCode,
+                    CityId = createdAddress.CityId,
+                    CityName = createdAddress.City?.CityName,
+                    ProvinceId = createdAddress.ProvinceId,
+                    ProvinceName = createdAddress.Province?.ProvinceName,
+                    CountryId = createdAddress.CountryId,
+                    CountryName = createdAddress.Country?.CountryName,
+                    IsDefault = createdAddress.IsDefault
+                };
+
+                return CreatedAtAction(nameof(GetUserAddress), new { userId = userId, addressId = userAddress.UserAddressId }, response);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = "Error creating user address", Error = ex.Message });
+            }
+        }
+
+        // GET: api/OnlineStore/Users/{userId}/Addresses/{addressId}
+        [HttpGet("Users/{userId}/Addresses/{addressId}")]
+        public async Task<ActionResult<UserAddressDto>> GetUserAddress(int userId, int addressId)
+        {
+            var userAddress = await _context.UserAddress
+                .Include(ua => ua.City)
+                .Include(ua => ua.Province)
+                .Include(ua => ua.Country)
+                .FirstOrDefaultAsync(ua => ua.UserAddressId == addressId && ua.UserId == userId);
+
+            if (userAddress == null)
+            {
+                return NotFound("Address not found or doesn't belong to user.");
+            }
+
+            var response = new UserAddressDto
+            {
+                UserAddressId = userAddress.UserAddressId,
+                StreetAddress = userAddress.StreetAddress,
+                Suburb = userAddress.Suburb,
+                PostalCode = userAddress.PostalCode,
+                CityId = userAddress.CityId,
+                CityName = userAddress.City?.CityName,
+                ProvinceId = userAddress.ProvinceId,
+                ProvinceName = userAddress.Province?.ProvinceName,
+                CountryId = userAddress.CountryId,
+                CountryName = userAddress.Country?.CountryName,
+                IsDefault = userAddress.IsDefault
+            };
+
+            return Ok(response);
+        }
+
+        // GET: api/OnlineStore/Orders/{id}
+        [HttpGet("Orders/{id}")]
+        public async Task<ActionResult<OrderResponseDto>> GetOrder(int id)
+        {
+            var order = await _context.Order
+                .Include(o => o.ShippingAddress)
+                .ThenInclude(sa => sa.City)
+                .Include(o => o.ShippingAddress)
+                .ThenInclude(sa => sa.Province)
+                .Include(o => o.ShippingAddress)
+                .ThenInclude(sa => sa.Country)
+                .Include(o => o.BillingAddress)
+                .ThenInclude(ba => ba.City)
+                .Include(o => o.BillingAddress)
+                .ThenInclude(ba => ba.Province)
+                .Include(o => o.BillingAddress)
+                .ThenInclude(ba => ba.Country)
+                .Include(o => o.OrderStatus)
+                .Include(o => o.DeliveryAmount)
+                .FirstOrDefaultAsync(o => o.OrderId == id);
+
+            if (order == null)
+            {
+                return NotFound("Order not found.");
+            }
+
+            var response = new OrderResponseDto
+            {
+                OrderId = order.OrderId,
+                UserId = order.UserId,
+                CartId = order.CartId,
+                ShippingAddressId = order.ShippingAddressId ?? 0,
+                BillingAddressId = order.BillingAddressId,
+                OrderStatusId = order.OrderStatusId,
+                OrderStatusName = order.OrderStatus?.OrderStatusName,
+                OrderInvoiceId = order.OrderInvoiceId ?? 0,
+                DeliveryAmountId = order.DeliveryAmountId ?? 0,
+                DeliveryAmount = order.DeliveryAmount?.FeeAmount ?? 0,
+                TotalAmount = order.TotalAmount,
+                CreatedAt = order.CreatedAt,
+                ShippingAddress = new UserAddressDto
+                {
+                    UserAddressId = order.ShippingAddress.UserAddressId,
+                    StreetAddress = order.ShippingAddress.StreetAddress,
+                    Suburb = order.ShippingAddress.Suburb,
+                    PostalCode = order.ShippingAddress.PostalCode,
+                    CityId = order.ShippingAddress.CityId,
+                    CityName = order.ShippingAddress.City?.CityName,
+                    ProvinceId = order.ShippingAddress.ProvinceId,
+                    ProvinceName = order.ShippingAddress.Province?.ProvinceName,
+                    CountryId = order.ShippingAddress.CountryId,
+                    CountryName = order.ShippingAddress.Country?.CountryName,
+                    IsDefault = order.ShippingAddress.IsDefault
+                },
+                BillingAddress = order.BillingAddress != null ? new UserAddressDto
+                {
+                    UserAddressId = order.BillingAddress.UserAddressId,
+                    StreetAddress = order.BillingAddress.StreetAddress,
+                    Suburb = order.BillingAddress.Suburb,
+                    PostalCode = order.BillingAddress.PostalCode,
+                    CityId = order.BillingAddress.CityId,
+                    CityName = order.BillingAddress.City?.CityName,
+                    ProvinceId = order.BillingAddress.ProvinceId,
+                    ProvinceName = order.BillingAddress.Province?.ProvinceName,
+                    CountryId = order.BillingAddress.CountryId,
+                    CountryName = order.BillingAddress.Country?.CountryName,
+                    IsDefault = order.BillingAddress.IsDefault
+                } : null
+            };
+
+            return Ok(response);
+        }
+
+        // PUT: api/OnlineStore/Carts/{cartId}/Items/{cartItemId}
+        [HttpPut("Carts/{cartId}/Items/{cartItemId}")]
+        public async Task<ActionResult<CartItemDto>> UpdateCartItem(int cartId, int cartItemId, [FromBody] CreateCartItemDto itemDto)
+        {
+            try
+            {
+                var cartItem = await _context.CartItems
+                    .FirstOrDefaultAsync(ci => ci.CartId == cartId && ci.CartItemId == cartItemId);
+                if (cartItem == null)
+                {
+                    return NotFound("Cart item not found.");
+                }
+
+                // Validate product
+                var product = await _context.Product.FindAsync(itemDto.ProductId);
+                if (product == null)
+                {
+                    return BadRequest($"Product with ID {itemDto.ProductId} not found.");
+                }
+
+                // Update fields
+                cartItem.ProductId = itemDto.ProductId;
+                cartItem.ProductColorId = itemDto.ProductColorId;
+                cartItem.ProductSizeId = itemDto.ProductSizeId;
+                cartItem.Quantity = itemDto.Quantity;
+                cartItem.Price = itemDto.Price;
+
+                await _context.SaveChangesAsync();
+
+                var cartItemDto = new CartItemDto
+                {
+                    CartItemId = cartItem.CartItemId,
+                    CartId = cartItem.CartId,
+                    ProductId = cartItem.ProductId,
+                    ProductColorId = cartItem.ProductColorId,
+                    ProductSizeId = cartItem.ProductSizeId,
+                    Quantity = cartItem.Quantity,
+                    Price = cartItem.Price
+                };
+
+                return Ok(cartItemDto);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // DELETE: api/OnlineStore/Carts/{cartId}/Items/{cartItemId}
+        [HttpDelete("Carts/{cartId}/Items/{cartItemId}")]
+        public async Task<ActionResult> RemoveCartItem(int cartId, int cartItemId)
+        {
+            try
+            {
+                var cartItem = await _context.CartItems
+                    .FirstOrDefaultAsync(ci => ci.CartId == cartId && ci.CartItemId == cartItemId);
+                if (cartItem == null)
+                {
+                    return NotFound("Cart item not found.");
+                }
+
+                _context.CartItems.Remove(cartItem);
+                await _context.SaveChangesAsync();
+
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // DELETE: api/OnlineStore/Carts/{cartId}/Clear
+        [HttpDelete("Carts/{cartId}/Clear")]
+        public async Task<ActionResult> ClearCart(int cartId)
+        {
+            try
+            {
+                var cart = await _context.Cart
+                    .Include(c => c.CartItems)
+                    .FirstOrDefaultAsync(c => c.CartId == cartId);
+                if (cart == null)
+                {
+                    return NotFound("Cart not found.");
+                }
+
+                _context.CartItems.RemoveRange(cart.CartItems);
+                await _context.SaveChangesAsync();
+
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+
+        // POST: api/OnlineStore/InitialOrder
+        [HttpPost("InitialOrder")]
+        public async Task<ActionResult<InitialOrderResponseDto>> CreateInitialOrder([FromBody] CreateInitialOrderDto dto)
+        {
+            try
+            {
+                var cart = await _context.Cart
+                    .Include(c => c.CartItems)
+                    .FirstOrDefaultAsync(c => c.CartId == dto.CartId && c.UserId == dto.UserId);
+
+                if (cart == null)
+                {
+                    return NotFound("Cart not found or doesn't belong to user.");
+                }
+
+                if (!cart.CartItems.Any())
+                {
+                    return BadRequest("Cart is empty.");
+                }
+
+                var orderStatus = await GetOrCreateOrderStatus("Pending Addresses", "Order created, awaiting address selection");
+
+                var order = new Order
+                {
+                    UserId = dto.UserId,
+                    CartId = dto.CartId,
+                    OrderStatusId = orderStatus.OrderStatusId,
+                    CreatedAt = DateTime.UtcNow,
+                    TotalAmount = 0
+                };
+
+                _context.Order.Add(order);
+                await _context.SaveChangesAsync();
+
+                var response = new InitialOrderResponseDto
+                {
+                    OrderId = order.OrderId,
+                    UserId = order.UserId,
+                    CartId = order.CartId,
+                    OrderStatusId = order.OrderStatusId,
+                    OrderStatusName = orderStatus.OrderStatusName,
+                    CreatedAt = order.CreatedAt,
+                    Message = "Order created successfully. Proceed to select addresses."
+                };
+
+                return CreatedAtAction(nameof(GetOrder), new { id = order.OrderId }, response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Failed to create initial order",
+                    details = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+        }
+
+        // POST: api/OnlineStore/Orders/{orderId}/SelectShippingAddress
+        [HttpPost("Orders/{orderId}/SelectShippingAddress")]
+        public async Task<ActionResult<AddressSelectionResponseDto>> SelectShippingAddress(int orderId, [FromBody] SelectAddressDto dto)
+        {
+            var order = await _context.Order.FindAsync(orderId);
+            if (order == null)
+            {
+                return NotFound("Order not found.");
+            }
+
+            UserAddress shippingAddress;
+
+            if (dto.UseExistingAddress)
+            {
+                if (!dto.UserAddressId.HasValue)
+                {
+                    return BadRequest("UserAddressId is required when using existing address.");
+                }
+
+                shippingAddress = await _context.UserAddress
+                    .FirstOrDefaultAsync(ua => ua.UserAddressId == dto.UserAddressId.Value && ua.UserId == order.UserId);
+
+                if (shippingAddress == null)
+                {
+                    return NotFound("Existing address not found or doesn't belong to user.");
+                }
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(dto.StreetAddress) || string.IsNullOrWhiteSpace(dto.Suburb) ||
+                    string.IsNullOrWhiteSpace(dto.PostalCode) || dto.CityId == 0 || dto.ProvinceId == 0)
+                {
+                    return BadRequest("All address fields are required for new address.");
+                }
+
+                const int SOUTH_AFRICA_COUNTRY_ID = 160;
+
+                shippingAddress = new UserAddress
+                {
+                    UserId = order.UserId,
+                    StreetAddress = dto.StreetAddress,
+                    Suburb = dto.Suburb,
+                    PostalCode = dto.PostalCode,
+                    CityId = dto.CityId,
+                    ProvinceId = dto.ProvinceId,
+                    CountryId = SOUTH_AFRICA_COUNTRY_ID,
+                    IsDefault = false  // New addresses during checkout are not default
+                };
+
+                var validation = await ValidateSouthAfricaOnly(shippingAddress.ProvinceId, shippingAddress.CityId);
+                if (!validation.isValid)
+                {
+                    return BadRequest(new { Message = validation.errorMessage });
+                }
+
+                _context.UserAddress.Add(shippingAddress);
+                await _context.SaveChangesAsync();
+            }
+
+            order.ShippingAddressId = shippingAddress.UserAddressId;
+
+            // Update delivery amount based on province
+            await UpdateDeliveryAmount(order, shippingAddress.ProvinceId);
+
+            var orderStatus = await GetOrCreateOrderStatus("Pending Billing Address", "Shipping address selected, awaiting billing address");
+            order.OrderStatusId = orderStatus.OrderStatusId;
+
+            await _context.SaveChangesAsync();
+
+            var response = new AddressSelectionResponseDto
+            {
+                OrderId = order.OrderId,
+                ShippingAddressId = shippingAddress.UserAddressId,
+                DeliveryAmount = order.DeliveryAmount.FeeAmount,
+                TotalAmount = order.TotalAmount,
+                OrderStatusId = order.OrderStatusId,
+                Message = "Shipping address selected successfully."
+            };
+
+            return Ok(response);
+        }
+
+        // POST: api/OnlineStore/Orders/{orderId}/SelectBillingAddress
+        [HttpPost("Orders/{orderId}/SelectBillingAddress")]
+        public async Task<ActionResult<AddressSelectionResponseDto>> SelectBillingAddress(int orderId, [FromBody] SelectBillingAddressDto dto)
+        {
+            var order = await _context.Order
+                .Include(o => o.ShippingAddress)
+                .Include(o => o.DeliveryAmount)
+                .FirstOrDefaultAsync(o => o.OrderId == orderId);
+
+            if (order == null)
+            {
+                return NotFound("Order not found.");
+            }
+
+            if (dto.UseSameAsShipping)
+            {
+                order.BillingAddressId = order.ShippingAddressId;
+            }
+            else
+            {
+                if (!dto.UserAddressId.HasValue)
+                {
+                    return BadRequest("UserAddressId is required when not using same as shipping.");
+                }
+
+                var billingAddress = await _context.UserAddress
+                    .FirstOrDefaultAsync(ua => ua.UserAddressId == dto.UserAddressId.Value && ua.UserId == order.UserId);
+
+                if (billingAddress == null)
+                {
+                    return NotFound("Billing address not found or doesn't belong to user.");
+                }
+
+                order.BillingAddressId = billingAddress.UserAddressId;
+            }
+
+            var orderStatus = await GetOrCreateOrderStatus("Pending Payment", "Addresses selected, awaiting payment");
+            order.OrderStatusId = orderStatus.OrderStatusId;
+
+            await _context.SaveChangesAsync();
+
+            var response = new AddressSelectionResponseDto
+            {
+                OrderId = order.OrderId,
+                ShippingAddressId = order.ShippingAddressId ?? 0,
+                DeliveryAmount = order.DeliveryAmount != null ? order.DeliveryAmount.FeeAmount : 0m,
+                TotalAmount = order.TotalAmount,
+                OrderStatusId = order.OrderStatusId,
+                Message = "Billing address selected successfully. Proceed to payment."
+            };
+
+            return Ok(response);
+        }
+
+        [HttpPost("Orders/{orderId}/ProcessPayment")]
+        public async Task<ActionResult<PaymentUpdateResponseDto>> ProcessPayment(int orderId, [FromBody] ProcessPaymentDto dto)
+        {
+            try
+            {
+                if (dto == null || string.IsNullOrEmpty(dto.PaymentMethod) || string.IsNullOrEmpty(dto.BillingDetails))
+                {
+                    return BadRequest("Payment method and billing details are required.");
+                }
+
+                var order = await _context.Order
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa.City)
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa.Province)
+                    .Include(o => o.ShippingAddress)
+                        .ThenInclude(sa => sa.Country)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba.City)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba.Province)
+                    .Include(o => o.BillingAddress)
+                        .ThenInclude(ba => ba.Country)
+                    .Include(o => o.DeliveryAmount)
+                    .FirstOrDefaultAsync(o => o.OrderId == orderId);
+
+                if (order == null)
+                {
+                    return NotFound("Order not found.");
+                }
+
+                var addressForInvoice = order.BillingAddress ?? order.ShippingAddress;
+                if (addressForInvoice == null)
+                {
+                    return BadRequest("No billing or shipping address found for this order.");
+                }
+
+                var vat = await _context.Vat.OrderByDescending(v => v.Date).FirstOrDefaultAsync();
+                if (vat == null)
+                {
+                    vat = new Vat { VatRate = 0.15m, Date = DateTime.UtcNow };
+                    _context.Vat.Add(vat);
+                    await _context.SaveChangesAsync();
+                }
+
+                decimal vatRate = vat.VatRate;
+
+                var invoice = new OrderInvoice
+                {
+                    OrderId = order.OrderId,
+                    VatID = vat.VatID,
+                    InvoiceNumber = $"INV-{order.OrderId:D6}-{DateTime.UtcNow:yyyyMMdd}",
+                    BillingAddress = FormatAddressForInvoice(addressForInvoice),
+                    IssuedAt = DateTime.UtcNow,
+                    DueDate = DateTime.UtcNow.AddDays(30),
+                    Tax = order.TotalAmount * vatRate,
+                    DeliveryAmount = order.DeliveryAmount?.FeeAmount ?? 0m,
+                    PaymentStatus = "Paid",
+                    PaymentReference = dto.PaymentReference ?? $"REF-{order.OrderId:D6}-{DateTime.UtcNow:yyyyMMddHHmmss}" // Fallback
+                };
+
+                _context.OrderInvoice.Add(invoice);
+                await _context.SaveChangesAsync();
+
+                order.OrderInvoiceId = invoice.OrderInvoiceId;
+                var orderStatus = await GetOrCreateOrderStatus("Payment Received", "Payment processed successfully");
+                order.OrderStatusId = orderStatus.OrderStatusId;
+                await _context.SaveChangesAsync();
+
+                var response = new PaymentUpdateResponseDto
+                {
+                    OrderId = order.OrderId,
+                    InvoiceId = invoice.OrderInvoiceId,
+                    InvoiceNumber = invoice.InvoiceNumber,
+                    OrderStatusId = order.OrderStatusId,
+                    TotalAmountPaid = order.TotalAmount + invoice.Tax,
+                    PaymentDate = DateTime.UtcNow,
+                    Message = "Payment processed successfully."
+                };
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Failed to process payment",
+                    details = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+        }
+
+        // PUT: api/OnlineStore/Orders/{orderId}/ProcessPayment
+        [HttpPut("Orders/{orderId}/ProcessPayment")]
+        public async Task<ActionResult<PaymentUpdateResponseDto>> UpdatePayment(int orderId, [FromBody] UpdatePaymentDto dto)
+        {
+            try
+            {
+                var order = await _context.Order
+                    .Include(o => o.OrderInvoice)
+                    .Include(o => o.ShippingAddress)
+                    .Include(o => o.BillingAddress)
+                    .Include(o => o.DeliveryAmount)
+                    .FirstOrDefaultAsync(o => o.OrderId == orderId);
+
+                if (order == null)
+                {
+                    return NotFound("Order not found.");
+                }
+
+                if (order.OrderInvoice == null)
+                {
+                    return BadRequest("No invoice exists for this order.");
+                }
+
+                // Update invoice details
+                order.OrderInvoice.PaymentStatus = dto.PaymentStatus;
+                order.OrderInvoice.PaymentReference = dto.PaymentReference ?? order.OrderInvoice.PaymentReference;
+                order.OrderInvoice.BillingAddress = FormatAddressForInvoice(order.BillingAddress ?? order.ShippingAddress);
+
+                // Update order status based on payment status
+                string statusName = dto.PaymentStatus switch
+                {
+                    "Paid" => "Payment Received",
+                    "Failed" => "Payment Failed",
+                    _ => "Pending Payment"
+                };
+
+                var orderStatus = await GetOrCreateOrderStatus(statusName, $"Order payment status updated to {statusName}");
+                order.OrderStatusId = orderStatus.OrderStatusId;
+
+                await _context.SaveChangesAsync();
+
+                var response = new PaymentUpdateResponseDto
+                {
+                    OrderId = order.OrderId,
+                    InvoiceId = order.OrderInvoiceId ?? 0,
+                    InvoiceNumber = order.OrderInvoice.InvoiceNumber,
+                    OrderStatusId = order.OrderStatusId,
+                    TotalAmountPaid = order.TotalAmount + order.OrderInvoice.Tax,
+                    PaymentDate = DateTime.UtcNow,
+                    Message = "Payment details updated successfully."
+                };
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Failed to update payment due to internal server error",
+                    details = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+        }
+
+        // POST: api/OnlineStore/CompleteCheckout
+        [HttpPost("CompleteCheckout")]
+        public async Task<ActionResult<CompleteCheckoutResponseDto>> CompleteCheckout([FromBody] CompleteCheckoutDto dto)
+        {
+            try
+            {
+                // Validate cart
+                var cart = await _context.Cart
+                    .Include(c => c.CartItems)
+                    .ThenInclude(ci => ci.Product)
+                    .FirstOrDefaultAsync(c => c.CartId == dto.CartId && c.UserId == dto.UserId);
+
+                if (cart == null)
+                {
+                    return NotFound("Cart not found or doesn't belong to user.");
+                }
+
+                if (!cart.CartItems.Any())
+                {
+                    return BadRequest("Cart is empty.");
+                }
+
+                // Create order status
+                var initialStatus = await GetOrCreateOrderStatus("Processing", "Order is being processed");
+
+                // Create order
+                var order = new Order
+                {
+                    UserId = dto.UserId,
+                    CartId = dto.CartId,
+                    OrderStatusId = initialStatus.OrderStatusId,
+                    CreatedAt = DateTime.UtcNow,
+                    TotalAmount = 0  // Will be calculated later
+                };
+
+                _context.Order.Add(order);
+                await _context.SaveChangesAsync();
+
+                // Handle shipping address
+                UserAddress shippingAddress;
+                if (dto.UseExistingShippingAddress)
+                {
+                    if (!dto.ShippingAddressId.HasValue)
+                    {
+                        return BadRequest("ShippingAddressId required when using existing address.");
+                    }
+
+                    shippingAddress = await _context.UserAddress.FindAsync(dto.ShippingAddressId.Value);
+                    if (shippingAddress == null || shippingAddress.UserId != dto.UserId)
+                    {
+                        return BadRequest("Invalid shipping address.");
+                    }
+                }
+                else
+                {
+                    if (dto.ShippingAddress == null)
+                    {
+                        return BadRequest("Shipping address details required.");
+                    }
+
+                    shippingAddress = new UserAddress
+                    {
+                        UserId = dto.UserId,
+                        StreetAddress = dto.ShippingAddress.StreetAddress,
+                        Suburb = dto.ShippingAddress.Suburb,
+                        PostalCode = dto.ShippingAddress.PostalCode,
+                        CityId = dto.ShippingAddress.CityId,
+                        ProvinceId = dto.ShippingAddress.ProvinceId,
+                        CountryId = 160,  // South Africa
+                        IsDefault = false
+                    };
+
+                    var validation = await ValidateSouthAfricaOnly(shippingAddress.ProvinceId, shippingAddress.CityId);
+                    if (!validation.isValid)
+                    {
+                        return BadRequest(validation.errorMessage);
+                    }
+
+                    _context.UserAddress.Add(shippingAddress);
+                    await _context.SaveChangesAsync();
+                }
+
+                order.ShippingAddressId = shippingAddress.UserAddressId;
+
+                // Handle billing address
+                UserAddress billingAddress = null;
+                if (dto.UseSameAddressForBilling)
+                {
+                    order.BillingAddressId = shippingAddress.UserAddressId;
+                }
+                else
+                {
+                    if (dto.UseExistingBillingAddress)
+                    {
+                        if (!dto.BillingAddressId.HasValue)
+                        {
+                            return BadRequest("BillingAddressId required when using existing address.");
+                        }
+
+                        billingAddress = await _context.UserAddress.FindAsync(dto.BillingAddressId.Value);
+                        if (billingAddress == null || billingAddress.UserId != dto.UserId)
+                        {
+                            return BadRequest("Invalid billing address.");
+                        }
+                    }
+                    else
+                    {
+                        if (dto.BillingAddress == null)
+                        {
+                            return BadRequest("Billing address details required.");
+                        }
+
+                        billingAddress = new UserAddress
+                        {
+                            UserId = dto.UserId,
+                            StreetAddress = dto.BillingAddress.StreetAddress,
+                            Suburb = dto.BillingAddress.Suburb,
+                            PostalCode = dto.BillingAddress.PostalCode,
+                            CityId = dto.BillingAddress.CityId,
+                            ProvinceId = dto.BillingAddress.ProvinceId,
+                            CountryId = 160,  // South Africa
+                            IsDefault = false
+                        };
+
+                        var validation = await ValidateSouthAfricaOnly(billingAddress.ProvinceId, billingAddress.CityId);
+                        if (!validation.isValid)
+                        {
+                            return BadRequest(validation.errorMessage);
+                        }
+
+                        _context.UserAddress.Add(billingAddress);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    order.BillingAddressId = billingAddress.UserAddressId;
+                }
+
+                // Update delivery amount
+                await UpdateDeliveryAmount(order, shippingAddress.ProvinceId);
+
+                // Get VAT
+                var vat = await _context.Vat.OrderByDescending(v => v.Date).FirstOrDefaultAsync();
+                decimal vatRate = vat?.VatRate ?? 0.15m;
+
+                decimal subTotal = cart.CartItems.Sum(ci => ci.Price * ci.Quantity);
+                decimal deliveryFee = order.DeliveryAmount != null ? order.DeliveryAmount.FeeAmount : 0m;
+                decimal taxAmount = subTotal * vatRate;
+                decimal totalAmount = subTotal + deliveryFee + taxAmount;
+
+                order.TotalAmount = totalAmount;
+
+                // Create invoice
+                var invoice = new OrderInvoice
+                {
+                    OrderId = order.OrderId,
+                    VatID = vat?.VatID ?? 0,
+                    InvoiceNumber = $"INV-{order.OrderId:D6}-{DateTime.UtcNow:yyyyMMdd}",
+                    BillingAddress = FormatAddressForInvoice(billingAddress ?? shippingAddress),
+                    IssuedAt = DateTime.UtcNow,
+                    DueDate = DateTime.UtcNow.AddDays(30),
+                    Tax = taxAmount,
+                    DeliveryAmount = deliveryFee,
+                    PaymentStatus = "Pending"
+                };
+
+                _context.OrderInvoice.Add(invoice);
+                await _context.SaveChangesAsync();
+
+                order.OrderInvoiceId = invoice.OrderInvoiceId;
+
+                // Process payment (simulate)
+                // In real app, integrate payment gateway
+                invoice.PaymentStatus = "Paid";
+                var paymentDate = DateTime.UtcNow;
+
+                var finalStatus = await GetOrCreateOrderStatus("Completed", "Order completed successfully");
+                order.OrderStatusId = finalStatus.OrderStatusId;
+
+                await _context.SaveChangesAsync();
+
+                // Prepare response
+                var response = new CompleteCheckoutResponseDto
+                {
+                    OrderId = order.OrderId,
+                    OrderNumber = $"ORD-{order.OrderId:D6}",
+                    UserId = order.UserId,
+                    CartId = order.CartId,
+                    OrderStatus = finalStatus.OrderStatusName,
+                    OrderStatusId = finalStatus.OrderStatusId,
+                    ShippingAddress = new CheckoutAddressDto
+                    {
+                        AddressId = shippingAddress.UserAddressId,
+                        StreetAddress = shippingAddress.StreetAddress,
+                        Suburb = shippingAddress.Suburb,
+                        PostalCode = shippingAddress.PostalCode,
+                        CityId = shippingAddress.CityId,
+                        ProvinceId = shippingAddress.ProvinceId,
+                        CountryId = shippingAddress.CountryId
+                    },
+                    BillingAddressId = order.BillingAddressId,
+                    UseSameAddressForBilling = dto.UseSameAddressForBilling,
+                    SubTotal = subTotal,
+                    DeliveryFee = deliveryFee,
+                    TaxAmount = taxAmount,
+                    TotalAmount = totalAmount,
+                    InvoiceId = invoice.OrderInvoiceId,
+                    InvoiceNumber = invoice.InvoiceNumber,
+                    OrderItems = cart.CartItems.Select(ci => new CheckoutOrderItemDto
+                    {
+                        ProductId = ci.ProductId,
+                        ProductName = ci.Product.ProductName,
+                        Quantity = ci.Quantity,
+                        UnitPrice = ci.Price,
+                        TotalPrice = ci.Quantity * ci.Price,
+                        ProductColorId = ci.ProductColorId,
+                        ProductSizeId = ci.ProductSizeId
+                    }).ToList(),
+                    PaymentMethod = dto.PaymentMethod,
+                    PaymentReference = dto.PaymentReference ?? "N/A",
+                    PaymentStatus = invoice.PaymentStatus,
+                    OrderDate = order.CreatedAt,
+                    PaymentDate = paymentDate,
+                    Message = "Checkout completed successfully."
+                };
+
+                return CreatedAtAction(nameof(GetOrder), new { id = order.OrderId }, response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Checkout failed due to internal server error",
+                    details = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+        }
+
+        // Helper method to get or create order status
+        private async Task<OrderStatus> GetOrCreateOrderStatus(string statusName, string description)
+        {
+            var status = await _context.OrderStatus
+                .FirstOrDefaultAsync(os => os.OrderStatusName == statusName);
+
+            if (status == null)
+            {
+                status = new OrderStatus
+                {
+                    OrderStatusName = statusName,
+                    Description = description
+                };
+                _context.OrderStatus.Add(status);
+                await _context.SaveChangesAsync();
+            }
+
+            return status;
+        }
+
+        // Helper method to update delivery amount
+        private async Task UpdateDeliveryAmount(Order order, int provinceId)
+        {
+            var deliveryAmount = await _context.DeliveryAmount
+                .FirstOrDefaultAsync(da => da.ProvinceId == provinceId);
+
+            if (deliveryAmount == null)
+            {
+                deliveryAmount = new DeliveryAmount
+                {
+                    ProvinceId = provinceId,
+                    FeeAmount = 50.00m, // Default delivery fee
+                    Description = "Standard delivery fee"
+                };
+                _context.DeliveryAmount.Add(deliveryAmount);
+                await _context.SaveChangesAsync();
+            }
+
+            order.DeliveryAmountId = deliveryAmount.DeliveryAmountId;
+
+            // Calculate total amount (cart items + delivery)
+            var cartItems = await _context.CartItems
+                .Where(ci => ci.CartId == order.CartId)
+                .ToListAsync();
+            order.TotalAmount = cartItems.Sum(ci => ci.Price * ci.Quantity) + deliveryAmount.FeeAmount;
+        }
+
+        // Helper method to format address for invoice
+        private string FormatAddressForInvoice(UserAddress address)
+        {
+            return $"{address.StreetAddress}, {address.Suburb}, {address.PostalCode}";
+        }
+
+        // Helper method for South Africa validation
+        private async Task<(bool isValid, string errorMessage)> ValidateSouthAfricaOnly(int provinceId, int cityId)
+        {
+            const int SOUTH_AFRICA_COUNTRY_ID = 160;
+
+            var province = await _context.Province.FindAsync(provinceId);
+            if (province == null)
+                return (false, "Province not found.");
+
+            if (province.CountryId != SOUTH_AFRICA_COUNTRY_ID)
+                return (false, $"Invalid province. Only South African provinces are allowed. Province '{province.ProvinceName}' does not belong to South Africa.");
+
+            var city = await _context.City.FindAsync(cityId);
+            if (city == null)
+                return (false, "City not found.");
+
+            if (city.ProvinceID != provinceId)
+                return (false, $"Invalid city-province combination. City '{city.CityName}' does not belong to province '{province.ProvinceName}'.");
+
+            return (true, "Valid South African location.");
+        }
+
+        #region DTOs
+
+
+
+        public class UpdatePaymentDto
+        {
+            [Required]
+            public string PaymentMethod { get; set; }
+
+            [Required]
+            public string BillingDetails { get; set; }
+
+            public string PaymentReference { get; set; }
+
+            [Required]
+            public string PaymentStatus { get; set; } // e.g., "Pending", "Paid", "Failed"
+        }
+
+        // For creating a new cart (request body)
+        public class CreateCartDto
+        {
+            [Required]
+            public int UserId { get; set; }
+
+            public List<CreateCartItemDto> CartItems { get; set; } = new List<CreateCartItemDto>();
+        }
+
+        // For individual cart items in create/update (request body)
+        public class CreateCartItemDto
+        {
+            [Required]
+            public int ProductId { get; set; }
+
+            [Required]
+            public int ProductColorId { get; set; }
+
+            [Required]
+            public int ProductSizeId { get; set; }
+
+            [Required, Range(1, int.MaxValue)]
+            public int Quantity { get; set; }
+
+            [Required, Range(0.01, double.MaxValue)]
+            public decimal Price { get; set; }  // Or fetch from product if not provided
+        }
+
+        // For responding with cart details (avoids entity cycles)
+        public class CartDto
+        {
+            public int CartId { get; set; }
+            public int UserId { get; set; }
+            public List<CartItemDto> CartItems { get; set; } = new List<CartItemDto>();
+        }
+
+        // For individual cart items in responses
+        public class CartItemDto
+        {
+            public int CartItemId { get; set; }
+            public int CartId { get; set; }
+            public int ProductId { get; set; }
+            public int ProductColorId { get; set; }
+            public int ProductSizeId { get; set; }
+            public int Quantity { get; set; }
+            public decimal Price { get; set; }
+            // Optionally add read-only fields like ProductName if you include them in queries
+        }
+
+        public class CreateInitialOrderDto
+        {
+            [Required]
+            public int UserId { get; set; }
+
+            [Required]
+            public int CartId { get; set; }
+        }
+
+        public class InitialOrderResponseDto
+        {
+            public int OrderId { get; set; }
+            public int UserId { get; set; }
+            public int CartId { get; set; }
+            public int OrderStatusId { get; set; }
+            public string OrderStatusName { get; set; }
+            public DateTime CreatedAt { get; set; }
+            public string Message { get; set; }
+        }
+
+        public class CreateUserAddressDto
+        {
+            [Required]
+            [StringLength(200)]
+            public string StreetAddress { get; set; }
+
+            [Required]
+            [StringLength(100)]
+            public string Suburb { get; set; }
+
+            [Required]
+            [StringLength(20)]
+            public string PostalCode { get; set; }
+
+            [Required]
+            public int CityId { get; set; }
+
+            [Required]
+            public int ProvinceId { get; set; }
+
+            public bool IsDefault { get; set; } = false;
+        }
+
+        public class UserAddressDto
+        {
+            public int UserAddressId { get; set; }
+            public string StreetAddress { get; set; }
+            public string Suburb { get; set; }
+            public string PostalCode { get; set; }
+            public int CityId { get; set; }
+            public string CityName { get; set; }
+            public int ProvinceId { get; set; }
+            public string ProvinceName { get; set; }
+            public int CountryId { get; set; }
+            public string CountryName { get; set; }
+            public bool IsDefault { get; set; }
+        }
+
+        public class SelectAddressDto
+        {
+            public bool UseExistingAddress { get; set; }
+            public int? UserAddressId { get; set; }
+
+            // For new addresses
+            public string? StreetAddress { get; set; }
+            public string? Suburb { get; set; }
+            public string? PostalCode { get; set; }
+            public int CityId { get; set; }
+            public int ProvinceId { get; set; }
+        }
+
+        public class SelectBillingAddressDto
+        {
+            public bool UseSameAsShipping { get; set; } = true;
+            public int? UserAddressId { get; set; }
+        }
+
+        public class AddressSelectionResponseDto
+        {
+            public int OrderId { get; set; }
+            public int ShippingAddressId { get; set; }
+            public decimal DeliveryAmount { get; set; }
+            public decimal TotalAmount { get; set; }
+            public int OrderStatusId { get; set; }
+            public string Message { get; set; }
+        }
+
+        public class OrderResponseDto
+        {
+            public int OrderId { get; set; }
+            public int UserId { get; set; }
+            public int CartId { get; set; }
+            public int ShippingAddressId { get; set; }
+            public int? BillingAddressId { get; set; }
+            public int OrderStatusId { get; set; }
+            public string OrderStatusName { get; set; }
+            public int OrderInvoiceId { get; set; }
+            public int DeliveryAmountId { get; set; }
+            public decimal DeliveryAmount { get; set; }
+            public decimal TotalAmount { get; set; }
+            public DateTime CreatedAt { get; set; }
+            public UserAddressDto ShippingAddress { get; set; }
+            public UserAddressDto BillingAddress { get; set; }
+            public string Message { get; set; }
+        }
+
+        public class ProcessPaymentDto
+        {
+            [Required]
+            public string PaymentMethod { get; set; }
+
+            [Required]
+            public string BillingDetails { get; set; }
+
+            public string PaymentReference { get; set; }
+        }
+
+        public class PaymentUpdateResponseDto
+        {
+            public int OrderId { get; set; }
+            public int InvoiceId { get; set; }
+            public string InvoiceNumber { get; set; }
+            public int OrderStatusId { get; set; }
+            public decimal TotalAmountPaid { get; set; }
+            public DateTime PaymentDate { get; set; }
+            public string Message { get; set; }
+        }
+
+        public class CompleteCheckoutDto
+        {
+            [Required]
+            public int UserId { get; set; }
+
+            [Required]
+            public int CartId { get; set; }
+
+            // Shipping Address Options
+            public bool UseExistingShippingAddress { get; set; } = false;
+            public int? ShippingAddressId { get; set; }
+            public CreateUserAddressDto ShippingAddress { get; set; }
+
+            // Billing Address Options
+            public bool UseSameAddressForBilling { get; set; } = true;
+            public bool UseExistingBillingAddress { get; set; } = false;
+            public int? BillingAddressId { get; set; }
+            public CreateUserAddressDto BillingAddress { get; set; }
+
+            [Required]
+            public string PaymentMethod { get; set; }
+
+            public string PaymentReference { get; set; }
+            public string CustomerNotes { get; set; }
+        }
+
+        public class CompleteCheckoutResponseDto
+        {
+            public int OrderId { get; set; }
+            public string OrderNumber { get; set; }
+            public int UserId { get; set; }
+            public int CartId { get; set; }
+            public string OrderStatus { get; set; }
+            public int OrderStatusId { get; set; }
+
+            public CheckoutAddressDto ShippingAddress { get; set; }
+            public int? BillingAddressId { get; set; }
+            public bool UseSameAddressForBilling { get; set; }
+
+            public decimal SubTotal { get; set; }
+            public decimal DeliveryFee { get; set; }
+            public decimal TaxAmount { get; set; }
+            public decimal TotalAmount { get; set; }
+
+            public int InvoiceId { get; set; }
+            public string InvoiceNumber { get; set; }
+
+            public List<CheckoutOrderItemDto> OrderItems { get; set; }
+
+            public string PaymentMethod { get; set; }
+            public string PaymentReference { get; set; }
+            public string PaymentStatus { get; set; }
+
+            public DateTime OrderDate { get; set; }
+            public DateTime PaymentDate { get; set; }
+
+            public string Message { get; set; }
+        }
+
+        public class CheckoutAddressDto
+        {
+            public int AddressId { get; set; }
+            public string StreetAddress { get; set; }
+            public string Suburb { get; set; }
+            public string PostalCode { get; set; }
+            public int CityId { get; set; }
+            public int ProvinceId { get; set; }
+            public int CountryId { get; set; }
+        }
+
+        public class CheckoutOrderItemDto
+        {
+            public int ProductId { get; set; }
+            public string ProductName { get; set; }
+            public int Quantity { get; set; }
+            public decimal UnitPrice { get; set; }
+            public decimal TotalPrice { get; set; }
+            public int ProductColorId { get; set; }
+            public int ProductSizeId { get; set; }
+        }
+
+        #endregion
+    }
+}

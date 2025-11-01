@@ -1,0 +1,100 @@
+<!-- Header HTML Template -->
+<header>
+  <a href="#" class="logo">RR</a>
+  
+  <nav>
+    <ul>
+      <li><a (click)="navigateTHome()" [class.active]="isRouteActive('/home')">Home</a></li>
+      <li><a (click)="navigateToAbout()" [class.active]="isRouteActive('/about')">About</a></li>
+      <li><a (click)="navigateToEvents()" [class.active]="isRouteActive('/events-page')">Events</a></li>
+      <li><a (click)="navigateYToHelp()" [class.active]="isRouteActive('/help-section')">Help</a></li>
+      <li><a (click)="navigateToShop()" [class.active]="isRouteActive('/shop')">Shop</a></li>
+      <li *ngIf="isUserLoggedIn() && currentUser && currentUser.roleId === 1">
+        <a (click)="navigateToRegisterToRun()" [class.active]="isRouteActive('/runners/register')">Runner Registration</a>
+      </li>
+      <li *ngIf="isUserLoggedIn() && currentUser && currentUser.roleId === 2">
+        <a (click)="navigateToRunnerMilestone()" [class.active]="isRouteActive('/runner-milestone')">Milestone</a>
+      </li>
+    </ul>
+  </nav>
+  
+  <!-- Notification Bell (only for logged-in runners) -->
+  <div class="notification-bell" *ngIf="isUserLoggedIn() && currentUser && currentUser.roleId === 2" (click)="toggleNotifications()">
+    <i class="fas fa-bell"></i>
+    <span class="notification-count" *ngIf="unreadCount > 0">{{ unreadCount }}</span>
+    
+    <!-- Notifications Dropdown -->
+    <div class="notifications-dropdown" *ngIf="showNotifications">
+      <div class="notification-header">
+        <h4>Notifications</h4>
+        <button class="mark-all-read" (click)="viewAllNotifications()">View All</button>
+      </div>
+      <div class="notification-list">
+        <div class="notification-item" *ngFor="let notification of systemNotifications"
+             [class.read]="notification.isRead"
+             (click)="viewNotification(notification)">
+          <i class="fas" [ngClass]="{
+            'fa-user-plus': notification.notificationType.notificationTypeName === 'Registration',
+            'fa-flag-checkered': notification.notificationType.notificationTypeName === 'Milestone',
+            'fa-heart': notification.notificationType.notificationTypeName === 'Donation'
+          }"></i>
+          <div class="notification-content">
+            <p>{{ notification.title }}</p>
+            <span class="time">{{ notification.createdAt | date:'short' }}</span>
+          </div>
+        </div>
+        <div class="no-notifications" *ngIf="systemNotifications.length === 0">
+          No new notifications
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Show auth buttons if not logged in -->
+  <div class="auth-btns" *ngIf="!isUserLoggedIn()">
+    <button (click)="navigateToSignIn()" class="btn">Sign In</button>
+    <button (click)="navigateToRegister()" class="btn">Register</button>
+  </div>
+  
+  <!-- Show user profile if logged in -->
+  <div class="user-profile-container" *ngIf="isUserLoggedIn() && currentUser">
+    <div class="user-profile-summary">
+      <div class="user-image-container" 
+           (mouseenter)="showUserDropdown()" 
+           (mouseleave)="hideUserDropdown()">
+        <!-- Show profile image if it exists -->
+        <img 
+          *ngIf="getProfileImageSrc()" 
+          [src]="getProfileImageSrc()" 
+          alt="Profile Image"
+          class="user-profile-img"
+        />
+        
+        <!-- Fallback avatar if no image -->
+        <div *ngIf="!getProfileImageSrc()" class="user-avatar-fallback">
+          {{ getInitials(currentUser.firstName, currentUser.surname) }}
+        </div>
+
+        <!-- Dropdown Menu -->
+        <div class="dropdown-menu" *ngIf="showDropdown" 
+             (mouseenter)="showUserDropdown()" 
+             (mouseleave)="hideUserDropdown()">
+          <div class="dropdown-item" (click)="openEditProfile()">
+            <span class="dropdown-icon">👤</span>
+            Profile
+          </div>
+          <div class="dropdown-item" (click)="navigateToSettings()">
+            <span class="dropdown-icon">⚙️</span>
+            Settings
+          </div>
+          <div class="dropdown-item" (click)="logout()">
+            <span class="dropdown-icon">🚪</span>
+            Logout
+          </div>
+        </div>
+      </div>
+
+      <label>{{ currentUser.firstName }}</label>
+    </div>
+  </div>
+</header>
