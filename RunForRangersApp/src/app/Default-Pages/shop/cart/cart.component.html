@@ -1,0 +1,116 @@
+<!-- cart.component.html -->
+<header>
+  <app-nav-bar-default></app-nav-bar-default>
+</header>
+
+<main>
+  <h1>My Shopping Cart</h1>
+
+  <div *ngIf="showLoginPrompt" class="login-prompt">
+    <p>Please sign in to proceed to checkout.</p>
+    <button (click)="navigateToSignIn()">Sign In</button>
+    <button (click)="navigateToRegister()">Register</button>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">
+    <p>Loading cart details...</p>
+  </div>
+
+  <div *ngIf="!isLoading && cartItems.length === 0 && !error" class="empty-cart">
+    <p>Your cart is empty</p>
+    <a (click)="navigateToShop()">Continue shopping.</a>
+  </div>
+
+  <div *ngIf="!isLoading && cartItems.length > 0" class="cart-items">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Price</th>
+          <th>Quantity</th>
+          <th>Total</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of cartItems">
+          <td data-label="Product">
+            <div class="product-info">
+             <app-dynamic-image
+                [src]="getCartItemProductImage(item)"
+                [alt]="getCartItemProductName(item)">
+            </app-dynamic-image>
+              <div>
+                <h3>{{ getCartItemProductName(item) }}</h3>
+                <p>Product ID: {{ item.productId }}</p>
+              </div>
+            </div>
+          </td>
+          <td data-label="Price">R{{ item.price | number: '1.2-2' }}</td>
+          <td data-label="Quantity">
+            <input
+              type="number"
+              [(ngModel)]="item.quantity"
+              (change)="updateQuantity(item, item.quantity)"
+              min="1"
+            />
+          </td>
+          <td data-label="Total">R{{ (item.price * item.quantity) | number: '1.2-2' }}</td>
+          <td data-label="Remove">
+            <button (click)="removeFromCart(item.cartItemId)">×</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="cartItems.length > 0" class="cart-summary">
+    <div>
+      <p>Subtotal: <span>R{{ calculateSubtotal() | number: '1.2-2' }}</span></p>
+      <p>VAT (15%): <span>R{{ calculateVat() | number: '1.2-2' }}</span></p>
+      <p><strong>Total:</strong> <span>R{{ calculateTotal() | number: '1.2-2' }}</span></p>
+      <div class="button-group">
+        <button (click)="navigateToShop()" class="clear-cart">Back to Shop</button>
+        <button (click)="proceedToCheckout()" class="checkout-button">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    <p>{{ error }}</p>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-content">
+    <div class="footer-section">
+      <h3>About RR Store</h3>
+      <p>RR Store offers high-quality electronics and clothing for all your needs.</p>
+      <div class="social-icons">
+        <a href="#"><span>📘</span></a>
+        <a href="#"><span>🦆</span></a>
+        <a href="#"><span>📷</span></a>
+        <a href="#"><span>💼</span></a>
+      </div>
+    </div>
+
+    <div class="footer-section">
+      <h3>Quick Links</h3>
+      <ul>
+        <li><a (click)="navigateToAbout()">About</a></li>
+        <li><a href="#">Contact</a></li>
+        <li><a href="#">Shipping & Returns</a></li>
+        <li><a href="#">Privacy Policy</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-section">
+      <h3>Contact Info</h3>
+      <p>Email: email</p>
+      <p>Phone: 1234567890</p>
+      <p>Address: 123 Main Street, Johannesburg, South Africa</p>
+    </div>
+  </div>
+
+  <p class="footer-bottom">© 2025 RR Store. All rights reserved. | Designed with care in South Africa</p>
+</footer>
