@@ -1,0 +1,161 @@
+    public class Cart
+    {
+    [Key]
+    public int CartId { get; set; }
+
+    [Required]
+    public int UserId { get; set; }
+
+    public User? User { get; set; }
+
+    [Required]
+    public int PaymentStatusId { get; set; }
+
+    public PaymentStatus? PaymentStatus { get; set; }
+
+    public List<CartItem> CartItems { get; set; } = new List<CartItem>(); // One-to-many with CartItem
+}
+ public class CartItem
+ {
+     [Key]
+     public int CartItemId { get; set; }
+     [ForeignKey("Cart")]
+     public int CartId { get; set; }
+     [ForeignKey("Product")]
+     public int ProductId { get; set; }
+     [ForeignKey("ProductColor")]
+     public int ProductColorId { get; set; }
+     [ForeignKey("ProductSize")]
+     public int ProductSizeId { get; set; }
+     public int Quantity { get; set; }
+     public decimal Price { get; set; }
+     public virtual Cart Cart { get; set; }
+     public virtual Product Product { get; set; }
+     public virtual ProductColor ProductColor { get; set; }
+     public virtual ProductSize ProductSize { get; set; }
+ }
+public class CartStatus
+{
+
+    [Key]
+    public int CartStatusId { get; set; }
+    public string CartStatusName { get; set; }
+    public string Description { get; set; }
+
+    // Navigation properties
+    public virtual ICollection<Cart> Carts { get; set; } = new List<Cart>();
+}
+public class Order
+{
+    [Key]
+    public int OrderId { get; set; }
+
+    [Required]
+    public int UserId { get; set; } // Foreign key to User
+
+    [Required]
+    public int CartId { get; set; } // Foreign key to Cart
+
+    [Required]
+    public int OrderAddressId { get; set; } // Foreign key to OrderAddress (shipping)
+
+    public int? BillingAddressId { get; set; } // Optional foreign key to OrderAddress (billing)
+
+    [Required]
+    public int OrderStatusId { get; set; } // Foreign key to OrderStatus
+
+    [Required]
+    public int PaymentStatusId { get; set; } // Foreign key to PaymentStatus
+
+    [Required]
+    public int OrderInvoiceId { get; set; } // Foreign key to OrderInvoice
+
+    [Required]
+    public int DeliveryAmountId { get; set; } // Foreign key to DeliveryAmount
+
+    [Required]
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow; // Tracks when order was placed
+
+    [Required]
+    public decimal TotalAmount { get; set; } // Computed total (items + tax + delivery)
+
+    // Navigation properties
+    public virtual User User { get; set; }
+    public virtual Cart Cart { get; set; }
+    public virtual OrderAddress OrderAddress { get; set; } // Shipping
+    public virtual OrderAddress BillingAddress { get; set; } // Billing (optional)
+    public virtual OrderStatus OrderStatus { get; set; }
+    public virtual PaymentStatus PaymentStatus { get; set; }
+    public virtual OrderInvoice OrderInvoice { get; set; }
+    public virtual DeliveryAmount DeliveryAmount { get; set; }
+}
+public class OrderInvoice
+{
+    [Key]
+    public int OrderInvoiceId { get; set; }
+
+    [Required]
+    public int OrderId { get; set; } // Foreign key to Order
+
+    [Required]
+    public int VatID { get; set; } // Foreign key to Vat
+
+    [Required]
+    [StringLength(50)]
+    public string InvoiceNumber { get; set; } // Unique invoice identifier
+
+    [Required]
+    [StringLength(500)]
+    public string BillingAddress { get; set; } // Billing address for the invoice
+
+    [Required]
+    public DateTime IssuedAt { get; set; } = DateTime.UtcNow; // When invoice was issued
+
+    [Required]
+    public DateTime DueDate { get; set; } // Payment due date
+
+    [Required]
+    public decimal Tax { get; set; } // Tax amount (calculated using Vat)
+
+    [Required]
+    public decimal DeliveryAmount { get; set; } // Delivery cost
+
+    [Required]
+    [StringLength(50)]
+    public string PaymentStatus { get; set; } // e.g., "Unpaid", "Paid", "Pending"
+
+    // Navigation properties
+    public virtual Order Order { get; set; }
+    public virtual Vat Vat { get; set; }
+}
+public class OrderStatus
+{
+    [Key]
+    public int OrderStatusId { get; set; }
+    public string OrderStatusName { get; set; }
+    public string Description { get; set; }
+
+    // Navigation properties
+    public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
+}
+public class PaymentStatus
+{
+
+    [Key]
+    public int PaymentStatusId { get; set; }
+    public string PaymentStatusName { get; set; }
+    public string Description { get; set; }
+
+    // Navigation properties
+    public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
+    public virtual ICollection<Cart> Carts { get; set; } = new List<Cart>();
+}
+public class ProductCart
+{
+    [Key, Column(Order = 0)]    
+    [ForeignKey("Cart")]
+    public int CartId { get; set; } // Foreign key to Cart
+    [Key, Column(Order = 1)]
+    [ForeignKey("Product")]
+    public int ProductId { get; set; } // Foreign key to Product
+}

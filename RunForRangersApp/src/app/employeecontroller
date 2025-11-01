@@ -1,0 +1,335 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using RunForRangersAPI.Models;
+using RunForRangersAPI.View_Models;
+using RunForRangersAPI.Models.EventManagement_Models;
+using Microsoft.Extensions.Logging;
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace RunForRangersAPI.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class EmployeeController : ControllerBase
+    {
+        private readonly RunForRangersDBContext dBContext;
+        private readonly ILogger<EmployeeController> _logger;
+        private readonly IWebHostEnvironment _environment;
+
+        public EmployeeController(RunForRangersDBContext dBContext, ILogger<EmployeeController> logger, IWebHostEnvironment environment)
+        {
+            this.dBContext = dBContext ?? throw new ArgumentNullException(nameof(dBContext));
+            this._logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            this._environment = environment ?? throw new ArgumentNullException(nameof(environment));
+            _logger.LogInformation("WebRootPath: {WebRootPath}", _environment.WebRootPath);
+        }
+
+        [HttpPost]
+        [Route("CreateEmployee")]
+        public async Task<IActionResult> CreateEmployee([FromForm] EmployeeVM newEmployee)
+        {
+            _logger.LogInformation("Received create employee request: {FirstName}, {Email}", newEmployee.FirstName, newEmployee.Email);
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState
+                    .Where(m => m.Value.Errors.Count > 0)
+                    .ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => kvp.Value.Errors.Select(e => e.ErrorMessage).ToArray()
+                    );
+                _logger.LogWarning("Validation errors: {@Errors}", errors);
+                return BadRequest(new { message = "Validation errors occurred", errors });
+            }
+
+            try
+            {
+                if (await dBContext.Employee.AnyAsync(e => e.Email == newEmployee.Email))
+                {
+                    _logger.LogWarning("Email already exists: {Email}", newEmployee.Email);
+                    return BadRequest(new { message = "Email already exists" });
+                }
+
+                string? imagePath = null;
+                if (newEmployee.EmployeeImageFile != null)
+                {
+                    _logger.LogInformation("File received: Name={FileName}, Type={ContentType}, Size={Size}",
+                        newEmployee.EmployeeImageFile.FileName,
+                        newEmployee.EmployeeImageFile.ContentType,
+                        newEmployee.EmployeeImageFile.Length);
+
+                    if (!newEmployee.EmployeeImageFile.ContentType.StartsWith("image/"))
+                    {
+                        _logger.LogWarning("Invalid file type: {ContentType}", newEmployee.EmployeeImageFile.ContentType);
+                        return BadRequest(new { message = "Only image files are allowed" });
+                    }
+                    if (newEmployee.EmployeeImageFile.Length > 5 * 1024 * 1024)
+                    {
+                        _logger.LogWarning("Image file size exceeds 5MB: {Size}", newEmployee.EmployeeImageFile.Length);
+                        return BadRequest(new { message = "Image size must be less than 5MB" });
+                    }
+
+                    var uploadDir = Path.Combine(_environment.WebRootPath, "UploadedImages");
+                    string imagePathFull = "";
+                    try
+                    {
+                        Directory.CreateDirectory(uploadDir);
+                        _logger.LogInformation("Upload directory: {UploadDir}", uploadDir);
+                        var imageName = Guid.NewGuid().ToString() + Path.GetExtension(newEmployee.EmployeeImageFile.FileName);
+                        imagePathFull = Path.Combine(uploadDir, imageName);
+
+                        using (var stream = new FileStream(imagePathFull, FileMode.Create))
+                        {
+                            await newEmployee.EmployeeImageFile.CopyToAsync(stream);
+                        }
+                        imagePath = $"UploadedImages/{imageName}";
+                        _logger.LogInformation("Image saved successfully: {ImagePath}", imagePath);
+                    }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        _logger.LogError(ex, "Permission denied when saving image to {ImagePath}", imagePathFull);
+                        return StatusCode(500, new { message = "Permission denied when saving image", details = ex.Message });
+                    }
+                    catch (IOException ex)
+                    {
+                        _logger.LogError(ex, "IO error when saving image to {ImagePath}", imagePathFull);
+                        return StatusCode(500, new { message = "Error saving image", details = ex.Message });
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Unexpected error when saving image to {ImagePath}", imagePathFull);
+                        return StatusCode(500, new { message = "Error saving image", details = ex.Message });
+                    }
+                }
+
+                var employee = new Employee
+                {
+                    FirstName = newEmployee.FirstName,
+                    LastName = newEmployee.LastName,
+                    Email = newEmployee.Email,
+                    CellPhone = newEmployee.CellPhone,
+                    EmployeeImage = imagePath
+                };
+
+                await dBContext.Employee.AddAsync(employee);
+                await dBContext.SaveChangesAsync();
+                _logger.LogInformation("Employee created successfully: ID={EmployeeId}", employee.EmployeeId);
+                return Ok(employee);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating employee");
+                return StatusCode(500, new { message = "Error creating employee", details = ex.Message });
+            }
+        }
+
+        [HttpPut]
+        [Route("UpdateEmployeeById/{id}")]
+        public async Task<IActionResult> UpdateEmployeeById(int id, [FromForm] EmployeeVM updatedEmployee)
+        {
+            _logger.LogInformation("Received update employee request for ID {Id}: {FirstName}, {Email}", id, updatedEmployee.FirstName, updatedEmployee.Email);
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState
+                    .Where(m => m.Value.Errors.Count > 0)
+                    .ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => kvp.Value.Errors.Select(e => e.ErrorMessage).ToArray()
+                    );
+                _logger.LogWarning("Validation errors: {@Errors}", errors);
+                return BadRequest(new { message = "Validation errors occurred", errors });
+            }
+
+            try
+            {
+                var employee = await dBContext.Employee.FindAsync(id);
+                if (employee == null)
+                {
+                    _logger.LogWarning("Employee not found: ID={Id}", id);
+                    return NotFound(new { message = "Employee not found." });
+                }
+
+                if (await dBContext.Employee.AnyAsync(e => e.Email == updatedEmployee.Email && e.EmployeeId != id))
+                {
+                    _logger.LogWarning("Email already exists: {Email}", updatedEmployee.Email);
+                    return BadRequest(new { message = "Email already exists" });
+                }
+
+                employee.FirstName = updatedEmployee.FirstName;
+                employee.LastName = updatedEmployee.LastName;
+                employee.Email = updatedEmployee.Email;
+                employee.CellPhone = updatedEmployee.CellPhone;
+
+                if (updatedEmployee.EmployeeImageFile != null)
+                {
+                    _logger.LogInformation("File received: Name={FileName}, Type={ContentType}, Size={Size}",
+                        updatedEmployee.EmployeeImageFile.FileName,
+                        updatedEmployee.EmployeeImageFile.ContentType,
+                        updatedEmployee.EmployeeImageFile.Length);
+
+                    if (!updatedEmployee.EmployeeImageFile.ContentType.StartsWith("image/"))
+                    {
+                        _logger.LogWarning("Invalid file type: {ContentType}", updatedEmployee.EmployeeImageFile.ContentType);
+                        return BadRequest(new { message = "Only image files are allowed" });
+                    }
+                    if (updatedEmployee.EmployeeImageFile.Length > 5 * 1024 * 1024)
+                    {
+                        _logger.LogWarning("Image file size exceeds 5MB: {Size}", updatedEmployee.EmployeeImageFile.Length);
+                        return BadRequest(new { message = "Image size must be less than 5MB" });
+                    }
+
+                    var uploadDir = Path.Combine(_environment.WebRootPath, "UploadedImages");
+                    string imagePathFull = "";
+                    try
+                    {
+                        Directory.CreateDirectory(uploadDir);
+                        _logger.LogInformation("Upload directory: {UploadDir}", uploadDir);
+                        var imageName = Guid.NewGuid().ToString() + Path.GetExtension(updatedEmployee.EmployeeImageFile.FileName);
+                        imagePathFull = Path.Combine(uploadDir, imageName);
+
+                        using (var stream = new FileStream(imagePathFull, FileMode.Create))
+                        {
+                            await updatedEmployee.EmployeeImageFile.CopyToAsync(stream);
+                        }
+
+                        if (!string.IsNullOrEmpty(employee.EmployeeImage))
+                        {
+                            var oldImagePath = Path.Combine(_environment.WebRootPath, employee.EmployeeImage.TrimStart('/'));
+                            if (System.IO.File.Exists(oldImagePath))
+                            {
+                                try
+                                {
+                                    System.IO.File.Delete(oldImagePath);
+                                    _logger.LogInformation("Deleted old image: {OldImagePath}", oldImagePath);
+                                }
+                                catch (IOException ex)
+                                {
+                                    _logger.LogWarning(ex, "Failed to delete old image: {OldImagePath}", oldImagePath);
+                                }
+                            }
+                        }
+
+                        employee.EmployeeImage = $"UploadedImages/{imageName}";
+                        _logger.LogInformation("Image saved successfully: {ImagePath}", employee.EmployeeImage);
+                    }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        _logger.LogError(ex, "Permission denied when saving image to {ImagePath}", imagePathFull);
+                        return StatusCode(500, new { message = "Permission denied when saving image", details = ex.Message });
+                    }
+                    catch (IOException ex)
+                    {
+                        _logger.LogError(ex, "IO error when saving image to {ImagePath}", imagePathFull);
+                        return StatusCode(500, new { message = "Error saving image", details = ex.Message });
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Unexpected error when saving image to {ImagePath}", imagePathFull);
+                        return StatusCode(500, new { message = "Error saving image", details = ex.Message });
+                    }
+                }
+
+                await dBContext.SaveChangesAsync();
+                _logger.LogInformation("Employee updated successfully: ID={EmployeeId}", employee.EmployeeId);
+                return Ok(employee);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating employee");
+                return StatusCode(500, new { message = "Error updating employee", details = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        [Route("SearchEmployees")]
+        public async Task<ActionResult<List<Employee>>> SearchEmployees(string searchTerm)
+        {
+            try
+            {
+                var results = await dBContext.Employee
+                    .Where(e => e.FirstName.Contains(searchTerm) ||
+                                e.LastName.Contains(searchTerm) ||
+                                e.Email.Contains(searchTerm) ||
+                                e.CellPhone.Contains(searchTerm))
+                    .ToListAsync();
+                if (results == null || results.Count == 0)
+                    return NotFound(new { message = "No employees found." });
+                return Ok(results);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error searching employees", details = ex.Message });
+            }
+        }
+
+        [HttpDelete]
+        [Route("DeleteEmployeeById/{id}")]
+        public async Task<IActionResult> DeleteEmployeeById(int id)
+        {
+            try
+            {
+                var employee = await dBContext.Employee.FindAsync(id);
+                if (employee == null)
+                    return NotFound(new { message = "Employee not found." });
+                if (!string.IsNullOrEmpty(employee.EmployeeImage))
+                {
+                    var oldImagePath = Path.Combine(_environment.WebRootPath, employee.EmployeeImage.TrimStart('/'));
+                    if (System.IO.File.Exists(oldImagePath))
+                    {
+                        try
+                        {
+                            System.IO.File.Delete(oldImagePath);
+                            _logger.LogInformation("Deleted image: {ImagePath}", oldImagePath);
+                        }
+                        catch (IOException ex)
+                        {
+                            _logger.LogWarning(ex, "Failed to delete image: {ImagePath}", oldImagePath);
+                        }
+                    }
+                }
+                dBContext.Employee.Remove(employee);
+                await dBContext.SaveChangesAsync();
+                return Ok(new { success = true, message = "Employee deleted successfully." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error deleting employee", details = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        [Route("GetAllEmployees")]
+        public async Task<ActionResult<List<Employee>>> GetAllEmployees()
+        {
+            try
+            {
+                var employees = await dBContext.Employee.ToListAsync();
+                return Ok(employees);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error retrieving employees", details = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        [Route("GetEmployeeById/{id}")]
+        public async Task<ActionResult<Employee>> GetEmployeeById(int id)
+        {
+            try
+            {
+                var employee = await dBContext.Employee.FindAsync(id);
+                if (employee == null)
+                    return NotFound(new { message = "Employee not found." });
+                return Ok(employee);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error retrieving employee", details = ex.Message });
+            }
+        }
+    }
+}

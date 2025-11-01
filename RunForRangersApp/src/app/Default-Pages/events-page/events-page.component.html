@@ -1,0 +1,145 @@
+<!-- Header/Navigation -->
+<app-nav-bar-default></app-nav-bar-default>
+
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="hero-content">
+    <div class="hero-text">
+      <h1 class="hero-title">Wildlife Conservation Events</h1>
+      <p class="hero-description">Join our community in the fight against wildlife crime and poaching. Participate in fundraising runs, ranger support activities, and conservation events that directly support Africa's wildlife protection efforts.</p>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <span class="stat-number">180+</span>
+          <span class="stat-label">Events This Year</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">3.2K+</span>
+          <span class="stat-label">Participants</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">R6.8M+</span>
+          <span class="stat-label">Funds Raised</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Events Calendar Section -->
+<section class="events-section">
+  <div class="container">
+    <div class="events-header">
+      <h2 class="section-title">Conservation Event Calendar</h2>
+      <p class="section-subtitle">Explore our upcoming ranger support activities, anti-poaching fundraising runs, and wildlife protection events</p>
+    </div>
+    
+    <!-- Event Categories -->
+    <div class="event-categories">
+      <div class="category-card">
+        <div class="category-icon">🏃‍♂️</div>
+        <h3>Fundraising Runs</h3>
+        <p>Marathon and fun runs specifically designed to raise funds for ranger equipment and anti-poaching operations</p>
+      </div>
+      <div class="category-card">
+        <div class="category-icon">🛡️</div>
+        <h3>Ranger Support Events</h3>
+        <p>Equipment drives, training sponsorships, and direct support activities for frontline wildlife protectors</p>
+      </div>
+      <div class="category-card">
+        <div class="category-icon">📚</div>
+        <h3>Conservation Education</h3>
+        <p>Workshops about wildlife crime, poaching prevention, and the critical role of rangers in conservation</p>
+      </div>
+      <div class="category-card">
+        <div class="category-icon">🤝</div>
+        <h3>Community Mobilization</h3>
+        <p>Volunteer opportunities to spread awareness and build support networks for wildlife protection</p>
+      </div>
+    </div>
+
+    <div class="calendar-container">
+      <app-user-event-calendar></app-user-event-calendar>
+    </div>
+
+    <!-- Call to Action -->
+    <div class="events-cta">
+      <h3>Ready to Support Wildlife Rangers?</h3>
+      <p>Join our next event and be part of the fight against wildlife crime. Every step you take helps protect Africa's precious wildlife.</p>
+      <div class="cta-buttons">
+        <button class="btn btn-primary" (click)="navigateToRegister()">Register for Events</button>
+        <button class="btn btn-outline" (click)="navigateToAbout()">Learn More</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-content">
+      <div class="footer-section">
+        <div class="footer-logo">
+          <h3>Run For Rangers</h3>
+        </div>
+        <p class="footer-description">
+          Supporting Africa's wildlife through community-driven events and direct funding for ranger operations and anti-poaching efforts.
+        </p>
+        <div class="social-links">
+          <a href="#" class="social-link" aria-label="Facebook">📘</a>
+          <a href="#" class="social-link" aria-label="Twitter">🐦</a>
+          <a href="#" class="social-link" aria-label="Instagram">📷</a>
+          <a href="#" class="social-link" aria-label="LinkedIn">💼</a>
+        </div>
+      </div>
+      
+      <div class="footer-section">
+        <h4>Quick Links</h4>
+        <nav class="footer-nav">
+          <a (click)="navigateToHome()">Home</a>
+          <a (click)="navigateToAbout()">About Us</a>
+          <a (click)="navigateToEvents()">Events</a>
+          <a (click)="navigateToContact()">Contact</a>
+        </nav>
+      </div>
+      
+      <div class="footer-section">
+        <h4>Get Involved</h4>
+        <nav class="footer-nav">
+          <a (click)="navigateToRegister()">Become a Runner</a>
+          <a href="#">Sponsor Rangers</a>
+          <a href="#">Donate Equipment</a>
+          <a href="#">Corporate Partners</a>
+        </nav>
+      </div>
+      
+      <div class="footer-section">
+        <h4>Contact Info</h4>
+        <div class="contact-info">
+          <div class="contact-item">
+            <span class="contact-icon">📍</span>
+            <span>Johannesburg, South Africa</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-icon">📞</span>
+            <span>+27 (0) 11 456 7890</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-icon">📧</span>
+            <span>info&#64;runforrangers.net</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="footer-bottom">
+      <div class="footer-bottom-content">
+        <p>&copy; 2025 Run For Rangers. All rights reserved.</p>
+        <div class="footer-links">
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms of Service</a>
+          <a href="#">Cookie Policy</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>

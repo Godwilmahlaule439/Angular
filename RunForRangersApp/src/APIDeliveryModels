@@ -1,0 +1,183 @@
+public class BillingAddress
+{
+    [Key]
+    public int BillingAddessId { get; set; }
+
+
+
+    [Required]
+    [StringLength(200)]
+    public string StreetAddress { get; set; }
+
+
+    [Required]
+    [StringLength(100)]
+    public string Suburb { get; set; }
+
+    [ForeignKey("City")]
+    public int CityId { get; set; }
+
+    [ForeignKey("Province")]
+    public int ProvinceId { get; set; }
+
+    [ForeignKey("Country")]
+    public int CountryId { get; set; }
+
+    [StringLength(20)]
+    public string PostalCode { get; set; }
+
+    // Navigation properties
+    public virtual Order Order { get; set; }
+    public virtual City City { get; set; }
+    public virtual Province Province { get; set; }
+    public virtual Country Country { get; set; }
+}
+public class City
+{
+    [Key]
+    public int CityId { get; set; }
+
+    [Required]
+    [StringLength(50)]
+    public string CityName { get; set; }
+
+    [ForeignKey("Province")]
+    public int ProvinceID { get; set; } // Foreign key to Province
+
+    [Required]
+    public virtual Province Province { get; set; } // Navigation property to Province
+
+    public virtual UserAddress UserAddress { get; set; }
+    public virtual OrderAddress OrderAddress { get; set; }
+    public virtual BillingAddress BillingAddress { get; set; }
+}
+public class Country
+{
+    [Key]
+    public int CountryId { get; set; }
+
+    [Required]
+    [StringLength(100)]
+    public string CountryName { get; set; }
+}
+ public class Courier
+ {
+     [Key]
+     public int CourierId { get; set; }
+     [Required]
+     [StringLength(100)]
+     public string CourierName { get; set; }
+     [Required]
+     [StringLength(50)]
+     public string ContactNumber { get; set; }
+     [Required]
+     [StringLength(100)]
+     public string Email { get; set; }
+     public string? ImageUrl { get; set; } // image URL for the courier
+     // Navigation property for related orders
+     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
+ }
+  public class Delivery
+ {
+     [Key]
+     public int DeliveryId { get; set; }
+     
+     public int DeliveryStatusId { get; set; } // Foreign key to DeliveryStatus
+     public int DeliveryFeeId { get; set; } // Foreign key to DeliveryFee
+     public int CourierId { get; set; } // Foreign key to Courier
+     public int OrderId { get; set; } // Foreign key to Order
+     
+     public int OrderAddressId { get; set; } // Foreign key to OrderAddress (shipping)
+
+     public DateTime DeliveryDate { get; set; }
+     public string? DeliveryStatus { get; set; } // e.g., "Pending", "In Transit", "Delivered"
+     public string? Waybill { get; set; }
+     public string? TrackingNumber { get; set; }
+   
+     // Navigation properties
+     public virtual Order Order { get; set; }
+     public virtual OrderAddress OrderAddress { get; set; }
+     public virtual DeliveryStatus DeliveryStatusNavigation { get; set; }
+     public virtual DeliveryAmount DeliveryAmount { get; set; }
+     public virtual Courier Courier { get; set; }
+ }
+public class DeliveryAmount
+{
+    [Key]
+    public int DeliveryAmountId { get; set; }
+    public decimal FeeAmount { get; set; }
+    [Required]
+    public string Description { get; set; }
+
+    [Required]
+    [ForeignKey("ProvinceId")]
+    public int ProvinceId { get; set; } // Foreign key to Province
+    public virtual Province Province { get; set; } // Navigation property to Province
+}
+public class DeliveryStatus
+{
+    [Key]
+    public int DeliveryStatusId { get; set; }
+    [Required]
+    [StringLength(50)]
+    public string StatusName { get; set; } // e.g., "Pending", "Shipped", "Delivered", "Cancelled"
+    [StringLength(200)]
+    public string? Description { get; set; } // Optional description of the status
+    public DateTime LastUpdated { get; set; } = DateTime.UtcNow; // Timestamp for the last update
+}
+ public class OrderAddress
+ {
+     [Key]
+     public int OrderAddressId { get; set; }
+
+     [Required]
+     [ForeignKey("Order")]
+     public int OrderId { get; set; }
+
+     [Required]
+     [StringLength(200)]
+     public string StreetAddress { get; set; }
+
+
+     [Required]
+     [StringLength(100)]
+     public string Suburb { get; set; }
+
+     [ForeignKey("City")]
+     public int CityId { get; set; }
+
+     [ForeignKey("Province")]
+     public int ProvinceId { get; set; }
+
+     [ForeignKey("Country")]
+     public int CountryId { get; set; }
+
+     [StringLength(20)]
+     public string PostalCode { get; set; }
+
+     // Navigation properties
+     public virtual Order Order { get; set; }
+     public virtual City City { get; set; }
+     public virtual Province Province { get; set; }
+     public virtual Country Country { get; set; }
+ }
+ public class Province
+{
+    [Key]
+    public int ProvinceId { get; set; }
+
+    [Required]
+    [StringLength(50)]
+    public string ProvinceName { get; set; }
+
+    [ForeignKey("Country")]
+    public int CountryId { get; set; }
+
+    public virtual Country Country { get; set; }
+    public virtual List<City> Cities { get; set; } = new List<City>();
+    public virtual UserAddress UserAddress { get; set; } 
+    public virtual OrderAddress OrderAddress{ get; set; }
+    public virtual BillingAddress BillingAddress { get; set; }
+
+
+}

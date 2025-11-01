@@ -1,0 +1,133 @@
+   public class Product
+{
+    [Key]
+    public int ProductId { get; set; }
+
+    [Required]
+    [StringLength(100)]
+    public string ProductName { get; set; }
+
+    [StringLength(500)]
+    public string ProductDescription { get; set; }
+
+    [Required]
+    public decimal Price { get; set; }
+
+    [StringLength(200)]
+    public string ProductImage { get; set; }
+
+    [ForeignKey("ProductType")]
+    public int ProductTypeId { get; set; }
+
+    [ForeignKey("ProductCategory")]
+    public int ProductCategoryId { get; set; }
+
+    [ForeignKey("ProductColour")]
+    public int ProductColourId { get; set; }
+
+    [ForeignKey("ProductSize")]
+    public int ProductSizeId { get; set; }
+
+    public virtual ProductType ProductType { get; set; }
+    public virtual ProductCategory ProductCategory { get; set; }
+    public virtual ProductColour ProductColour { get; set; }
+    public virtual ProductSize ProductSize { get; set; }
+    public virtual List<Product_ProductColour> ProductColours { get; set; } = new List<Product_ProductColour>();
+    public virtual List<Product_ProductSize> ProductSizes { get; set; } = new List<Product_ProductSize>();
+}
+
+//------------------------------------------------------colour------------------------------------------------------
+    public class ProductColour
+    {
+[Key]
+public int ProductColourId { get; set; } // Unique identifier for the product colour
+[Required]
+
+public string ColourName { get; set; } // Name of the product colour
+[Required]
+public string ColourDescription { get; set; } // Hex code or other representation of the colour
+
+public string ProductId { get; set; } // Foreign key to Product
+
+// Navigation property to link to Product
+public virtual ICollection<Product> Products { get; set; } = new List<Product>();
+    }
+
+        ////------------------------------------------------------Size------------------------------------------------------
+
+ public class ProductSize
+ {
+[Key]
+public int ProductSizeId { get; set; } // Unique identifier for the product size
+[Required]
+
+public string SizeName { get; set; } // Name of the product size (e.g., Small, Medium, Large)
+[Required]
+public string SizeDescription { get; set; } // Description of the product size
+public string ProductId { get; set; } // Foreign key to Product
+// Navigation property - one product size can be associated with many products
+public virtual ICollection<Product> Products { get; set; } = new List<Product>();
+public virtual ICollection<ProductSize> Sizes { get; set; } = new List<ProductSize>(); // Navigation property for ProductSizes associated with this size
+
+ }
+
+    //------------------------------------------------------ProductCategory------------------------------------------------------
+    public class ProductCategory
+    {
+[Key]
+public int ProductCategoryId { get; set; }
+public string CategoryName { get; set; } // Name of the product category
+[Required]
+public string CategoryDescription { get; set; }
+public string ProductTypeId { get; set; } // Foreign key to ProductType
+public virtual ICollection<ProductType> ProductTypes { get; set; } = new List<ProductType>(); // Navigation property for ProductTypes associated with this category
+// Additional properties can be added as needed
+public virtual ICollection<Product> Products { get; set; } = new List<Product>(); // Navigation property for Products associated with this category
+
+    }
+//------------------------------------------------------ProductType------------------------------------------------------
+ public class ProductType
+ {
+[Key]
+public int ProductTypeId { get; set; } // Unique identifier for the product type
+[Required]
+[StringLength(50)]
+public string TypeName { get; set; } // Name of the product type
+[Required]
+public string TypeDescription { get; set; } // Description of the product type
+
+public string ProductCategoryId { get; set; } // Foreign key to ProductCategory
+
+public virtual ICollection<Product> Products { get; set; } = new List<Product>(); // Navigation property for Products associated with this type
+// Additional properties can be added as needed
+public virtual ICollection<ProductCategory> ProductCategories { get; set; } = new List<ProductCategory>(); // Navigation property for ProductCategories associated with this type
+ }
+   
+  
+//------------------------------------------------------Product_ProductSize------------------------------------------------------
+//Bridge table for many-to-many relationship between Product and ProductSize
+ public class Product_ProductSize
+ {
+     [Key, Column(Order = 0)]
+     [ForeignKey("Product")]
+     public int ProductId { get; set; }
+     [Key, Column(Order = 1)]
+     [ForeignKey("ProductSize")]
+     public int ProductSizeId { get; set; }
+     public virtual Product Product { get; set; }
+     public virtual ProductSize ProductSize { get; set; }
+ }
+//------------------------------------------------------Product_ProductColour------------------------------------------------------
+//Bridge table for many-to-many relationship between Product and ProductColour
+ public class Product_ProductColour
+ {
+     [Key, Column(Order = 0)]
+     [ForeignKey("Product")]
+     public int ProductId { get; set; } // Foreign key to Product
+     [Key, Column(Order = 1)]
+     [ForeignKey("ProductColour")]
+     public int ProductColourId { get; set; } // Foreign key to ProductColour
+
+     public virtual Product Product { get; set; }
+     public virtual ProductColour ProductColour { get; set; }
+ }

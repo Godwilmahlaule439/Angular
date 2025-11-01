@@ -1,0 +1,115 @@
+<div class="chat-container">
+  <!-- Debug Info Panel -->
+  <div class="debug-panel">
+    <h4>Debug Info (Real Chat System)</h4>
+    <p>Current User: {{ getCurrentUserDisplayName() }}</p>
+    <p>User ID: {{ currentUser?.userId || 'Not Set' }}</p>
+    <p>Connection Status: {{ isConnected ? 'Connected' : 'Disconnected' }}</p>
+    <p>Total Admins: {{ allAdmins.length }}</p>
+    <p>Online Admins: {{ onlineAdmins.length }}</p>
+    <p>Selected Admin: {{ selectedAdmin?.firstName || 'None' }}</p>
+    <div class="debug-buttons">
+      <button class="btn btn-debug" (click)="refreshAdminList()">Refresh Admin List</button>
+      <button class="btn btn-debug" (click)="testConnection()">Test Connection</button>
+      <button class="btn btn-debug" (click)="requestOnlineAdmins()" *ngIf="isConnected">Get Online Admins</button>
+      <button class="btn btn-debug" (click)="discoverHubMethods()" *ngIf="isConnected">Discover Hub Methods</button>
+      <button class="btn btn-debug" (click)="sendTestMessage()" *ngIf="selectedAdmin && isConnected">Send Test Message</button>
+      <button class="btn btn-debug" (click)="retryConnection()" *ngIf="currentUser && !isConnected">Retry Connection</button>
+    </div>
+  </div>
+
+  <!-- Main Chat Area -->
+  <div class="chat-main-area">
+    <div class="sidebar">
+    <div class="sidebar-header">
+      <h3>Admins</h3>
+      <div class="connection-status" [class.connected]="isConnected" [class.disconnected]="!isConnected">
+        {{ getConnectionStatus() }}
+        <button *ngIf="!isConnected" (click)="retryConnection()" class="retry-btn">Retry</button>
+      </div>
+    </div>
+    
+    <div class="admins-list">
+      <div 
+        *ngFor="let admin of allAdmins"
+        class="admin-item"
+        (click)="selectAdmin(admin)"
+        [class.selected]="selectedAdmin?.userId === admin.userId"
+        [class.online]="isOnline(admin)"
+      >
+        <div class="admin-info">
+          <div class="admin-name">{{ admin.firstName }} {{ admin.surname }}</div>
+          <div class="admin-status">{{ isOnline(admin) ? 'Online' : 'Offline' }}</div>
+        </div>
+        <div class="status-indicator" [class.online]="isOnline(admin)"></div>
+      </div>
+      
+      <div *ngIf="allAdmins.length === 0" class="no-admins">
+        No other admins available
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-main">
+    <div *ngIf="selectedAdmin; else placeholder">
+      <div class="chat-header">
+        <div class="chat-header-info">
+          <h4>{{ selectedAdmin.firstName }} {{ selectedAdmin.surname }}</h4>
+          <span class="status-text" [class.online]="isOnline(selectedAdmin)">
+            {{ isOnline(selectedAdmin) ? 'Online' : 'Offline' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="chat-box" #messagesContainer>
+        <div *ngIf="filteredMessages.length === 0" class="no-messages">
+          No messages yet. Start the conversation!
+        </div>
+        
+        <div 
+          *ngFor="let msg of filteredMessages" 
+          class="message-wrapper"
+          [class.self]="isMyMessage(msg)"
+          [class.other]="!isMyMessage(msg)"
+        >
+          <div class="message-bubble">
+            <div class="message-content">{{ msg.content }}</div>
+            <div class="message-time">{{ formatMessageTime(msg.sentAt) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input">
+        <input
+          type="text"
+          placeholder="Type a message..."
+          [(ngModel)]="newMessage"
+          (keydown.enter)="sendMessage()"
+          [disabled]="!isConnected"
+        />
+        <button 
+          (click)="sendMessage()" 
+          [disabled]="!newMessage.trim() || !isConnected"
+          class="send-btn"
+        >
+          Send
+        </button>
+      </div>
+    </div>
+
+    <ng-template #placeholder>
+      <div class="chat-placeholder">
+        <div class="placeholder-content">
+          <h3>Welcome to Admin Chat</h3>
+          <p>Select an admin from the sidebar to start chatting</p>
+          <div class="connection-info">
+            Status: <span [class.connected]="isConnected" [class.disconnected]="!isConnected">
+              {{ getConnectionStatus() }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+  </div>
+  </div> <!-- Close chat-main-area -->
+</div>

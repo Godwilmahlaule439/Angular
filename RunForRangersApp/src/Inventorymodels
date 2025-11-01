@@ -1,0 +1,157 @@
+  public class Inventory
+  {
+      [Key]
+      public int InventoryId { get; set; }
+
+      [Required]
+      public int ProductId { get; set; }
+
+      [ForeignKey("ProductId")]
+      public Product Product { get; set; }
+
+      [Required]
+      public int ProductColorId { get; set; }
+
+      [ForeignKey("ProductColorId")]
+      public ProductColor ProductColor { get; set; }
+
+      [Required]
+      public int ProductSizeId { get; set; }
+
+      [ForeignKey("ProductSizeId")]
+      public ProductSize ProductSize { get; set; }
+
+      [Required]
+      [StringLength(500)]
+      public string Description { get; set; }
+
+      [Required]
+      [Range(0, int.MaxValue)]
+      public int Quantity { get; set; }
+
+      public string? ImageUrl { get; set; }
+
+      [Required]
+      public DateTime Date { get; set; }
+
+      // Navigation properties for related entities
+      public ICollection<StockReceived> StockReceived { get; set; }
+      public ICollection<InventoryWriteOff> InventoryWriteOffs { get; set; }
+      public ICollection<StockTake> StockTakes { get; set; }
+  }
+   public class InventoryWriteOff
+ {
+     [Key]
+     public int InventoryWriteOffId { get; set; }
+
+     [Required]
+     public int InventoryId { get; set; }
+
+     [ForeignKey("InventoryId")]
+     public Inventory Inventory { get; set; }
+
+     [Required]
+     public int ProductId { get; set; }
+
+     [Required]
+     public int ProductColorId { get; set; }
+
+     [ForeignKey("ProductColorId")]
+     public ProductColor ProductColor { get; set; }
+
+     [Required]
+     public int ProductSizeId { get; set; }
+
+     [ForeignKey("ProductSizeId")]
+     public ProductSize ProductSize { get; set; }
+
+     [Required]
+     [Range(0, int.MaxValue)]
+     public int Quantity { get; set; }
+
+     [StringLength(500)]
+     public string? Description { get; set; }
+
+     [Required]
+     public DateTime Date { get; set; }
+ }
+  public class StockReceived
+ {
+     [Key]
+     public int StockReceivedId { get; set; }
+
+     [Required]
+     public int InventoryId { get; set; }
+
+     [ForeignKey("InventoryId")]
+     public Inventory Inventory { get; set; }
+
+     [Required]
+     public int ProductId { get; set; }
+
+     [Required]
+     public int ProductColorId { get; set; }
+
+     [ForeignKey("ProductColorId")]
+     public ProductColor ProductColor { get; set; }
+
+     [Required]
+     public int ProductSizeId { get; set; }
+
+     [ForeignKey("ProductSizeId")]
+     public ProductSize ProductSize { get; set; }
+
+     [Required]
+     [Range(0, int.MaxValue)]
+     public int Quantity { get; set; }
+
+     [StringLength(500)]
+     public string? Description { get; set; }
+
+     public string? ImageUrl { get; set; }
+
+     [Required]
+     public DateTime Date { get; set; }
+ }
+     public class StockTake
+    {
+        [Key]
+        public int StockTakeId { get; set; }
+
+        [Required]
+        public int InventoryId { get; set; }
+
+        [ForeignKey("InventoryId")]
+        public Inventory Inventory { get; set; }
+
+        [Required]
+        public int ProductId { get; set; }
+
+        [Required]
+        public int ProductColorId { get; set; }
+
+        [ForeignKey("ProductColorId")]
+        public ProductColor ProductColor { get; set; }
+
+        [Required]
+        public int ProductSizeId { get; set; }
+
+        [ForeignKey("ProductSizeId")]
+        public ProductSize ProductSize { get; set; }
+
+        [Required]
+        [StringLength(100)]
+        public string ProductName { get; set; }
+
+        [Required]
+        [Range(0, int.MaxValue)]
+        public int Quantity { get; set; }
+
+        [StringLength(500)]
+        public string? Description { get; set; }
+
+        public string? ImageUrl { get; set; }
+
+        [Required]
+        public DateTime Date { get; set; }
+    }
