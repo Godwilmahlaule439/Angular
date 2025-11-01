@@ -1,0 +1,152 @@
+<div class="container">
+  <!-- Sidebar -->
+  <app-nav-bar-admin></app-nav-bar-admin>
+  <app-notification-modal></app-notification-modal>
+
+  <!-- Main Content -->
+  <main class="main">
+    <!-- Header inside main container -->
+    <header class="header">
+      <div class="header-left">
+        <div class="page-title">
+          <h1>
+            <i class="fas fa-calendar-alt"></i>
+            Event Management
+          </h1>
+          <p class="page-subtitle">View and manage events</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="search-container">
+          <i class="fas fa-search search-icon"></i>
+          <input
+            type="text"
+            class="search-input"
+            [(ngModel)]="searchTerm"
+            (input)="onSearchChange()"
+            placeholder="Search events by name..."
+          />
+          <button *ngIf="searchTerm" (click)="clearSearch()" class="clear-search-btn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <div class="user-info" (click)="toggleProfileMenu()">
+          <div class="user-details">
+            <h4>{{ getCurrentUserName() }}</h4>
+            <span class="role">{{ getCurrentUserRole() }}</span>
+          </div>
+          <div class="user-avatar">{{ getCurrentUserInitials() }}</div>
+          <i class="fas fa-chevron-down dropdown-arrow" [ngClass]="{'rotated': showProfileMenu}"></i>
+
+          <div class="user-dropdown" [ngClass]="{'show': showProfileMenu}">
+            <a class="dropdown-item">
+              <i class="fas fa-user"></i>
+              <span>My Profile</span>
+            </a>
+            <a class="dropdown-item">
+              <i class="fas fa-cog"></i>
+              <span>Settings</span>
+            </a>
+            <a (click)="logout()" class="dropdown-item logout">
+              <i class="fas fa-sign-out-alt"></i>
+              <span>Logout</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="page-header">
+    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <div class="title-container">
+        <h1>Events Dashboard</h1>
+      </div>
+      <div class="header-buttons">
+        <button (click)="addNew()" class="create-btn">Create New Event</button>
+        <button (click)="viewCompleted()" class="manage-btn">View Completed Events</button>
+        <button (click)="viewCalendar()" class="analytics-btn">Calendar View</button>
+      </div>
+    </div>
+  </div>
+
+      <div *ngIf="isLoading" class="loading-container">
+        <div class="spinner"></div>
+        <p>Loading events...</p>
+      </div>
+
+      <div *ngIf="!isLoading && filteredEvents.length === 0" class="empty-state">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <path d="M3 6h18"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        <h3>No events found</h3>
+        <p>{{ searchTerm ? 'No events found matching "' + searchTerm + '".' : 'No events have been placed yet.' }}</p>
+      </div>
+
+      <div class="events-container" *ngIf="!isLoading && filteredEvents.length > 0">
+        <div *ngFor="let event of filteredEvents" class="event-card">
+          <div class="event-header">
+            <h3>{{ event.eventName }}</h3>
+            <span class="event-status">{{ event.eventStatusName }}</span>
+          </div>
+          
+          <div class="event-details">
+            <p><strong>Description:</strong> {{ event.description }}</p>
+            <p><strong>Date:</strong> {{ event.date | date:'yyyy-MM-dd' }}</p>
+            <p><strong>Status:</strong> {{ event.eventStatusName }}</p>
+          </div>
+
+          <div *ngIf="event.jobs && event.jobs.length > 0" class="jobs-section">
+            <h4>Jobs:</h4>
+            <div *ngFor="let job of event.jobs" class="job-card">
+              <p><strong>Job Title:</strong> {{ job.jobTitle }}</p>
+              <p><strong>Job Description:</strong> {{ job.jobDescription }}</p>
+              <p><strong>Job Status:</strong> {{ job.jobStatusName }}</p>
+              
+              <div class="employees-section">
+                <p><strong>Assigned Employees:</strong></p>
+                <div *ngIf="job.employees && job.employees.length > 0; else noEmployees">
+                  <ul>
+                    <li *ngFor="let employee of job.employees">
+                      {{ employee.firstName }} {{ employee.lastName }} (ID: {{ employee.employeeId }})
+                    </li>
+                  </ul>
+                </div>
+                <ng-template #noEmployees>
+                  <p class="text-muted">No employees assigned to this job</p>
+                </ng-template>
+              </div>
+            </div>
+          </div>
+
+          <div class="event-actions">
+            <button 
+              *ngIf="!event.isCompleted" 
+              (click)="markComplete(event)" 
+              class="edit-btn"
+              [disabled]="actionLoading[event.id]">
+              <span *ngIf="!actionLoading[event.id]">Mark as Complete</span>
+              <span *ngIf="actionLoading[event.id]" class="loading-spinner">
+                <span class="spinner-small"></span> Processing...
+              </span>
+            </button>
+            <button (click)="moreInfo(event)" class="edit-btn">More Info</button>
+            <button 
+              (click)="deleteEvent(event)" 
+              class="delete-btn"
+              [disabled]="actionLoading[event.id]">
+              <span *ngIf="!actionLoading[event.id]">Delete</span>
+              <span *ngIf="actionLoading[event.id]" class="loading-spinner">
+                <span class="spinner-small"></span> Deleting...
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>

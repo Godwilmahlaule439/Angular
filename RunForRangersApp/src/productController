@@ -1,0 +1,1178 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using RunForRangersAPI.Models;
+using RunForRangersAPI.Models.Product_Models;
+
+namespace RunForRangersAPI.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class ProductController : ControllerBase
+    {
+        private readonly RunForRangersDBContext dBContext;
+
+        public ProductController(RunForRangersDBContext dBContext)
+        {
+            this.dBContext = dBContext;
+        }
+
+        // ====================================================================
+        // PRODUCT OPERATIONS
+        // ====================================================================
+
+        [HttpGet]
+        [Route("GetAllProducts")]
+        public async Task<ActionResult<List<Product>>> GetAllProducts()
+        {
+            try
+            {
+                var products = await dBContext.Product
+                    .Where(p => p.IsActive)
+                    .ToListAsync();
+                return Ok(products);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet]
+        [Route("GetProductById/{id}")]
+        public async Task<ActionResult<ProductWithDetailsDto>> GetProductById(int id)
+        {
+            try
+            {
+                var product = await dBContext.Product
+                    .Include(p => p.ProductType)
+                        .ThenInclude(pt => pt.ProductCategory)
+                    .Include(p => p.SizeType)
+                    .Include(p => p.ProductSizeAssignments)
+                        .ThenInclude(psa => psa.ProductSize)
+                    .Include(p => p.ProductColorAssignments)
+                        .ThenInclude(pca => pca.ProductColor)
+                    .FirstOrDefaultAsync(p => p.ProductId == id && p.IsActive);
+
+                if (product == null)
+                    return NotFound($"Product with ID {id} not found.");
+
+                var productDto = new ProductWithDetailsDto
+                {
+                    ProductId = product.ProductId,
+                    ProductName = product.ProductName,
+                    ProductDescription = product.ProductDescription,
+                    Price = product.Price,
+                    ProductImage = product.ProductImage,
+                    ProductTypeId = product.ProductTypeId,
+                    SizeTypeId = product.SizeTypeId,
+                    IsActive = product.IsActive,
+                    CreatedDate = product.CreatedDate,
+                    UpdatedDate = product.UpdatedDate,
+                    ProductType = new ProductTypeWithCategoryDto
+                    {
+                        ProductTypeId = product.ProductType.ProductTypeId,
+                        TypeName = product.ProductType.TypeName,
+                        TypeDescription = product.ProductType.TypeDescription,
+                        ProductCategoryId = product.ProductType.ProductCategoryId,
+                        IsActive = product.ProductType.IsActive,
+                        ProductCategory = new ProductCategoryDto
+                        {
+                            ProductCategoryId = product.ProductType.ProductCategory.ProductCategoryId,
+                            CategoryName = product.ProductType.ProductCategory.CategoryName,
+                            CategoryDescription = product.ProductType.ProductCategory.CategoryDescription,
+                            IsActive = product.ProductType.ProductCategory.IsActive
+                        }
+                    },
+                    SizeType = new SizeTypeDto
+                    {
+                        SizeTypeId = product.SizeType.SizeTypeId,
+                        SizeTypeName = product.SizeType.SizeTypeName,
+                        SizeTypeDescription = product.SizeType.SizeTypeDescription,
+                        IsActive = product.SizeType.IsActive
+                    },
+                    AvailableSizes = product.ProductSizeAssignments
+                        .Where(psa => psa.IsActive)
+                        .Select(psa => new ProductSizeDto
+                        {
+                            ProductSizeId = psa.ProductSize.ProductSizeId,
+                            SizeName = psa.ProductSize.SizeName,
+                            SizeDescription = psa.ProductSize.SizeDescription,
+                            SizeTypeId = psa.ProductSize.SizeTypeId,
+                            SortOrder = psa.ProductSize.SortOrder,
+                            IsActive = psa.ProductSize.IsActive
+                        }).ToList(),
+                    AvailableColors = product.ProductColorAssignments
+                        .Where(pca => pca.IsActive)
+                        .Select(pca => new ProductColorDto
+                        {
+                            ProductColorId = pca.ProductColor.ProductColorId,
+                            ColorName = pca.ProductColor.ColorName,
+                            ColorDescription = pca.ProductColor.ColorDescription,
+                            HexCode = pca.ProductColor.HexCode,
+                            IsActive = pca.ProductColor.IsActive
+                        }).ToList()
+                };
+
+                return Ok(productDto);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("AddProduct")]
+        public async Task<ActionResult<Product>> AddProduct(CreateProductDto createProductDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var product = new Product
+                {
+                    ProductName = createProductDto.ProductName,
+                    ProductDescription = createProductDto.ProductDescription,
+                    Price = createProductDto.Price,
+                    ProductImage = createProductDto.ProductImage ?? "default-product.png",
+                    ProductTypeId = createProductDto.ProductTypeId,
+                    SizeTypeId = createProductDto.SizeTypeId
+                };
+
+                await dBContext.Product.AddAsync(product);
+                await dBContext.SaveChangesAsync();
+
+                // Assign sizes and colors
+                foreach (var sizeId in createProductDto.SizeIds)
+                {
+                    dBContext.ProductSizeAssignment.Add(new ProductSizeAssignment
+                    {
+                        ProductId = product.ProductId,
+                        ProductSizeId = sizeId
+                    });
+                }
+
+                foreach (var colorId in createProductDto.ColorIds)
+                {
+                    dBContext.ProductColorAssignment.Add(new ProductColorAssignment
+                    {
+                        ProductId = product.ProductId,
+                        ProductColorId = colorId
+                    });
+                }
+
+                await dBContext.SaveChangesAsync();
+                return CreatedAtAction(nameof(GetProductById), new { id = product.ProductId }, product);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("UpdateProduct")]
+        public async Task<ActionResult<Product>> UpdateProduct(UpdateProductDto updateProductDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var existingProduct = await dBContext.Product.FindAsync(updateProductDto.ProductId);
+                if (existingProduct == null)
+                    return NotFound($"Product with ID {updateProductDto.ProductId} not found.");
+
+                existingProduct.ProductName = updateProductDto.ProductName;
+                existingProduct.ProductDescription = updateProductDto.ProductDescription;
+                existingProduct.Price = updateProductDto.Price;
+                existingProduct.ProductImage = updateProductDto.ProductImage ?? existingProduct.ProductImage;
+                existingProduct.ProductTypeId = updateProductDto.ProductTypeId;
+                existingProduct.SizeTypeId = updateProductDto.SizeTypeId;
+                existingProduct.UpdatedDate = DateTime.UtcNow;
+
+                // Update size assignments
+                var existingSizeAssignments = await dBContext.ProductSizeAssignment
+                    .Where(psa => psa.ProductId == updateProductDto.ProductId)
+                    .ToListAsync();
+                dBContext.ProductSizeAssignment.RemoveRange(existingSizeAssignments);
+
+                foreach (var sizeId in updateProductDto.SizeIds)
+                {
+                    dBContext.ProductSizeAssignment.Add(new ProductSizeAssignment
+                    {
+                        ProductId = updateProductDto.ProductId,
+                        ProductSizeId = sizeId
+                    });
+                }
+
+                // Update color assignments
+                var existingColorAssignments = await dBContext.ProductColorAssignment
+                    .Where(pca => pca.ProductId == updateProductDto.ProductId)
+                    .ToListAsync();
+                dBContext.ProductColorAssignment.RemoveRange(existingColorAssignments);
+
+                foreach (var colorId in updateProductDto.ColorIds)
+                {
+                    dBContext.ProductColorAssignment.Add(new ProductColorAssignment
+                    {
+                        ProductId = updateProductDto.ProductId,
+                        ProductColorId = colorId
+                    });
+                }
+
+                await dBContext.SaveChangesAsync();
+                return Ok(existingProduct);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete]
+        [Route("DeleteProduct/{id}")]
+        public async Task<ActionResult> DeleteProduct(int id)
+        {
+            try
+            {
+                var product = await dBContext.Product.FindAsync(id);
+                if (product == null)
+                    return NotFound($"Product with ID {id} not found.");
+
+                product.IsActive = false;
+                product.UpdatedDate = DateTime.UtcNow;
+                await dBContext.SaveChangesAsync();
+
+                return Ok("Product deleted successfully.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // ====================================================================
+        // CATEGORY OPERATIONS
+        // ====================================================================
+
+        [HttpGet]
+        [Route("GetProductCategories")]
+        public async Task<ActionResult<List<ProductCategory>>> GetProductCategories()
+        {
+            try
+            {
+                var productCategories = await dBContext.ProductCategory
+                    .Where(pc => pc.IsActive)
+                    .ToListAsync();
+                return Ok(productCategories);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("AddProductCategory")]
+        public async Task<ActionResult<ProductCategory>> AddProductCategory(CreateCategoryDto createCategoryDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var category = new ProductCategory
+                {
+                    CategoryName = createCategoryDto.CategoryName,
+                    CategoryDescription = createCategoryDto.CategoryDescription
+                };
+
+                await dBContext.ProductCategory.AddAsync(category);
+                await dBContext.SaveChangesAsync();
+
+                // Add initial types if provided
+                foreach (var typeDto in createCategoryDto.InitialTypes)
+                {
+                    var productType = new ProductType
+                    {
+                        TypeName = typeDto.TypeName,
+                        TypeDescription = typeDto.TypeDescription,
+                        ProductCategoryId = category.ProductCategoryId
+                    };
+                    await dBContext.ProductType.AddAsync(productType);
+                }
+
+                await dBContext.SaveChangesAsync();
+                return Ok(category);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("UpdateProductCategory")]
+        public async Task<ActionResult<ProductCategory>> UpdateProductCategory(ProductCategory productCategory)
+        {
+            try
+            {
+                var existingCategory = await dBContext.ProductCategory.FindAsync(productCategory.ProductCategoryId);
+                if (existingCategory == null)
+                    return NotFound($"Category with ID {productCategory.ProductCategoryId} not found.");
+
+                existingCategory.CategoryName = productCategory.CategoryName;
+                existingCategory.CategoryDescription = productCategory.CategoryDescription;
+                existingCategory.UpdatedDate = DateTime.UtcNow;
+
+                await dBContext.SaveChangesAsync();
+                return Ok(existingCategory);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete]
+        [Route("DeleteProductCategory/{id}")]
+        public async Task<ActionResult> DeleteProductCategory(int id)
+        {
+            try
+            {
+                var productCategory = await dBContext.ProductCategory.FindAsync(id);
+                if (productCategory == null)
+                {
+                    return NotFound($"Product category with ID {id} not found.");
+                }
+
+                // ✅ FIXED: Check if any products are using this category
+                var productsUsingCategory = await dBContext.Product
+                    .Where(p => p.ProductCategoryId == id)
+                    .CountAsync();
+
+                if (productsUsingCategory > 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Cannot delete category '{productCategory.CategoryName}'. {productsUsingCategory} product(s) are still using this category.",
+                        productCount = productsUsingCategory
+                    });
+                }
+
+                // ✅ FIXED: Check if any product types are using this category
+                var typesUsingCategory = await dBContext.ProductType
+                    .Where(t => t.ProductCategoryId == id)
+                    .CountAsync();
+
+                if (typesUsingCategory > 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Cannot delete category '{productCategory.CategoryName}'. {typesUsingCategory} product type(s) are still using this category.",
+                        typeCount = typesUsingCategory
+                    });
+                }
+
+                // ✅ Safe to delete - no dependencies found
+                dBContext.ProductCategory.Remove(productCategory);
+                await dBContext.SaveChangesAsync();
+                return Ok(new { message = $"Category '{productCategory.CategoryName}' deleted successfully." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet]
+        [Route("GetTypesByCategory/{categoryId}")]
+        public async Task<ActionResult<TypesByCategoryDto>> GetTypesByCategory(int categoryId)
+        {
+            try
+            {
+                var category = await dBContext.ProductCategory
+                    .Include(pc => pc.ProductTypes.Where(pt => pt.IsActive))
+                    .FirstOrDefaultAsync(pc => pc.ProductCategoryId == categoryId && pc.IsActive);
+
+                if (category == null)
+                    return NotFound($"Category with ID {categoryId} not found.");
+
+                var result = new TypesByCategoryDto
+                {
+                    ProductCategoryId = category.ProductCategoryId,
+                    CategoryName = category.CategoryName,
+                    Types = category.ProductTypes.Select(pt => new ProductTypeDto
+                    {
+                        ProductTypeId = pt.ProductTypeId,
+                        TypeName = pt.TypeName,
+                        TypeDescription = pt.TypeDescription,
+                        ProductCategoryId = pt.ProductCategoryId,
+                        IsActive = pt.IsActive
+                    }).ToList()
+                };
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // ====================================================================
+        // TYPE OPERATIONS
+        // ====================================================================
+
+        [HttpGet]
+        [Route("GetProductTypes")]
+        public async Task<ActionResult<List<ProductType>>> GetProductTypes()
+        {
+            try
+            {
+                var productTypes = await dBContext.ProductType
+                    .Where(pt => pt.IsActive)
+                    .ToListAsync();
+                return Ok(productTypes);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("AddProductType")]
+        public async Task<ActionResult<ProductType>> AddProductType(CreateTypeDto createTypeDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var productType = new ProductType
+                {
+                    TypeName = createTypeDto.TypeName,
+                    TypeDescription = createTypeDto.TypeDescription,
+                    ProductCategoryId = createTypeDto.ProductCategoryId ?? 0
+                };
+
+                await dBContext.ProductType.AddAsync(productType);
+                await dBContext.SaveChangesAsync();
+                return Ok(productType);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPut]
+        [Route("UpdateProductType")]
+        public async Task<ActionResult<ProductType>> UpdateProductType(ProductType productType)
+        {
+            try
+            {
+                var existingType = await dBContext.ProductType.FindAsync(productType.ProductTypeId);
+                if (existingType == null)
+                    return NotFound($"Type with ID {productType.ProductTypeId} not found.");
+
+                existingType.TypeName = productType.TypeName;
+                existingType.TypeDescription = productType.TypeDescription;
+                existingType.ProductCategoryId = productType.ProductCategoryId;
+                existingType.UpdatedDate = DateTime.UtcNow;
+
+                await dBContext.SaveChangesAsync();
+                return Ok(existingType);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete]
+        [Route("DeleteProductType/{id}")]
+        public async Task<ActionResult> DeleteProductType(int id)
+        {
+            try
+            {
+                var productType = await dBContext.ProductType.FindAsync(id);
+                if (productType == null)
+                {
+                    return NotFound($"Product type with ID {id} not found.");
+                }
+
+                // ✅ FIXED: Check if any products are using this type
+                var productsUsingType = await dBContext.Product
+                    .Where(p => p.ProductTypeId == id)
+                    .CountAsync();
+
+                if (productsUsingType > 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Cannot delete product type '{productType.TypeName}'. {productsUsingType} product(s) are still using this type.",
+                        productCount = productsUsingType
+                    });
+                }
+
+                // ✅ Safe to delete - no dependencies found
+                dBContext.ProductType.Remove(productType);
+                await dBContext.SaveChangesAsync();
+                return Ok(new { message = $"Product type '{productType.TypeName}' deleted successfully." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // ====================================================================
+        // SIZE TYPE OPERATIONS
+        // ====================================================================
+
+        [HttpGet]
+        [Route("GetSizeTypes")]
+        public async Task<ActionResult<List<SizeType>>> GetSizeTypes()
+        {
+            try
+            {
+                var sizeTypes = await dBContext.SizeType
+                    .Where(st => st.IsActive)
+                    .ToListAsync();
+                return Ok(sizeTypes);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("AddSizeType")]
+        public async Task<ActionResult<SizeType>> AddSizeType(CreateSizeTypeDto createSizeTypeDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var sizeType = new SizeType
+                {
+                    SizeTypeName = createSizeTypeDto.SizeTypeName,
+                    SizeTypeDescription = createSizeTypeDto.SizeTypeDescription
+                };
+
+                await dBContext.SizeType.AddAsync(sizeType);
+                await dBContext.SaveChangesAsync();
+
+                // Add initial sizes if provided
+                foreach (var sizeDto in createSizeTypeDto.InitialSizes)
+                {
+                    var productSize = new ProductSize
+                    {
+                        SizeName = sizeDto.SizeName,
+                        SizeDescription = sizeDto.SizeDescription,
+                        SortOrder = sizeDto.SortOrder,
+                        SizeTypeId = sizeType.SizeTypeId
+                    };
+                    await dBContext.ProductSize.AddAsync(productSize);
+                }
+
+                await dBContext.SaveChangesAsync();
+                return Ok(sizeType);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPut]
+        [Route("UpdateSizeType")]
+        public async Task<ActionResult<SizeType>> UpdateSizeType(SizeType sizeType)
+        {
+            try
+            {
+                var existingSizeType = await dBContext.SizeType.FindAsync(sizeType.SizeTypeId);
+                if (existingSizeType == null)
+                    return NotFound($"Size type with ID {sizeType.SizeTypeId} not found.");
+
+                existingSizeType.SizeTypeName = sizeType.SizeTypeName;
+                existingSizeType.SizeTypeDescription = sizeType.SizeTypeDescription;
+                existingSizeType.UpdatedDate = DateTime.UtcNow;
+
+                await dBContext.SaveChangesAsync();
+                return Ok(existingSizeType);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete]
+        [Route("DeleteSizeType/{id}")]
+        public async Task<ActionResult> DeleteSizeType(int id)
+        {
+            try
+            {
+                var sizeType = await dBContext.SizeType.FindAsync(id);
+                if (sizeType == null)
+                    return NotFound($"Size type with ID {id} not found.");
+
+                sizeType.IsActive = false;
+                sizeType.UpdatedDate = DateTime.UtcNow;
+                await dBContext.SaveChangesAsync();
+
+                return Ok("Size type deleted successfully.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet]
+        [Route("GetSizesBySizeType/{sizeTypeId}")]
+        public async Task<ActionResult<SizesByTypeDto>> GetSizesBySizeType(int sizeTypeId)
+        {
+            try
+            {
+                var sizeType = await dBContext.SizeType
+                    .Include(st => st.ProductSizes.Where(ps => ps.IsActive))
+                    .FirstOrDefaultAsync(st => st.SizeTypeId == sizeTypeId && st.IsActive);
+
+                if (sizeType == null)
+                    return NotFound($"Size type with ID {sizeTypeId} not found.");
+
+                var result = new SizesByTypeDto
+                {
+                    SizeTypeId = sizeType.SizeTypeId,
+                    SizeTypeName = sizeType.SizeTypeName,
+                    Sizes = sizeType.ProductSizes
+                        .OrderBy(ps => ps.SortOrder)
+                        .Select(ps => new ProductSizeDto
+                        {
+                            ProductSizeId = ps.ProductSizeId,
+                            SizeName = ps.SizeName,
+                            SizeDescription = ps.SizeDescription,
+                            SizeTypeId = ps.SizeTypeId,
+                            SortOrder = ps.SortOrder,
+                            IsActive = ps.IsActive
+                        }).ToList()
+                };
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // ====================================================================
+        // SIZE OPERATIONS
+        // ====================================================================
+
+        [HttpGet]
+        [Route("GetProductSizes")]
+        public async Task<ActionResult<List<ProductSize>>> GetProductSizes()
+        {
+            try
+            {
+                var productSizes = await dBContext.ProductSize
+                    .Where(ps => ps.IsActive)
+                    .OrderBy(ps => ps.SizeTypeId)
+                    .ThenBy(ps => ps.SortOrder)
+                    .ToListAsync();
+                return Ok(productSizes);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("AddProductSize")]
+        public async Task<ActionResult<ProductSize>> AddProductSize(CreateSizeDto createSizeDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var productSize = new ProductSize
+                {
+                    SizeName = createSizeDto.SizeName,
+                    SizeDescription = createSizeDto.SizeDescription,
+                    SortOrder = createSizeDto.SortOrder,
+                    SizeTypeId = createSizeDto.SizeTypeId ?? 0
+                };
+
+                await dBContext.ProductSize.AddAsync(productSize);
+                await dBContext.SaveChangesAsync();
+                return Ok(productSize);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("UpdateProductSize")]
+        public async Task<ActionResult<ProductSize>> UpdateProductSize(ProductSize productSize)
+        {
+            try
+            {
+                if (productSize == null)
+                {
+                    return BadRequest("Product size data is null.");
+                }
+                var existingSize = await dBContext.ProductSize.FindAsync(productSize.ProductSizeId);
+                if (existingSize == null)
+                {
+                    return NotFound($"Product size with ID {productSize.ProductSizeId} not found.");
+                }
+                existingSize.SizeName = productSize.SizeName;
+                existingSize.SizeDescription = productSize.SizeDescription;
+                dBContext.Entry(existingSize).State = EntityState.Modified;
+                await dBContext.SaveChangesAsync();
+                return Ok(existingSize);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+        [HttpDelete]
+        [Route("DeleteProductSize/{id}")]
+        public async Task<ActionResult> DeleteProductSize(int id)
+        {
+            try
+            {
+                var productSize = await dBContext.ProductSize.FindAsync(id);
+                if (productSize == null)
+                {
+                    return NotFound($"Product size with ID {id} not found.");
+                }
+
+                // ✅ FIXED: Check if any products are using this size in the many-to-many relationship
+                var productsUsingSize = await dBContext.ProductSizeAssignment
+                    .Where(ps => ps.ProductSizeId == id)
+                    .CountAsync();
+
+                if (productsUsingSize > 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Cannot delete size '{productSize.SizeName}'. {productsUsingSize} product assignment(s) are still using this size.",
+                        assignmentCount = productsUsingSize
+                    });
+                }
+
+                // ✅ Safe to delete - no dependencies found
+                dBContext.ProductSize.Remove(productSize);
+                await dBContext.SaveChangesAsync();
+                return Ok(new { message = $"Product size '{productSize.SizeName}' deleted successfully." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // ====================================================================
+        // COLOR OPERATIONS
+        // ====================================================================
+
+        [HttpGet]
+        [Route("GetProductColours")]
+        public async Task<ActionResult<List<ProductColor>>> GetProductColors()
+        {
+            try
+            {
+                var productColors = await dBContext.ProductColor
+                    .Where(pc => pc.IsActive)
+                    .ToListAsync();
+                return Ok(productColors);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet]
+        [Route("GetProductColorById/{id}")]
+        public async Task<ActionResult<ProductColor>> GetProductColorById(int id)
+        {
+            try
+            {
+                var productColor = await dBContext.  ProductColor.FindAsync(id);
+                if (productColor == null || !productColor.IsActive)
+                    return NotFound($"Color with ID {id} not found.");
+
+                return Ok(productColor);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("AddProductColour")]
+        public async Task<ActionResult<ProductColor>> AddProductColor(CreateColorDto createColorDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var productColor = new ProductColor
+                {
+                    ColorName = createColorDto.ColorName,
+                    ColorDescription = createColorDto.ColorDescription,
+                    HexCode = createColorDto.HexCode
+                };
+
+                await dBContext.ProductColor.AddAsync(productColor);
+                await dBContext.SaveChangesAsync();
+                return Ok(productColor);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("UpdateProductColour")]
+        public async Task<ActionResult<ProductColor>> UpdateProductColor(ProductColor productColor)
+        {
+            try
+            {
+                if (productColor == null)
+                {
+                    return BadRequest("Product colour data is null.");
+                }
+                var existingColor = await dBContext.ProductColor.FindAsync(productColor.ProductColorId);
+                if (existingColor == null)
+                {
+                    return NotFound($"Product colour with ID {productColor.ProductColorId} not found.");
+                }
+                existingColor.ColorName = productColor.ColorName;
+                existingColor.ColorDescription = productColor.ColorDescription;
+                existingColor.HexCode = productColor.HexCode;
+                existingColor.UpdatedDate = DateTime.UtcNow;
+                dBContext.Entry(existingColor).State = EntityState.Modified;
+                await dBContext.SaveChangesAsync();
+                return Ok(existingColor);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+        [HttpDelete]
+        [Route("DeleteProductColour/{id}")]
+        public async Task<ActionResult> DeleteProductColor(int id)
+        {
+            try
+            {
+                var productColor = await dBContext.ProductColor.FindAsync(id);
+                if (productColor == null)
+                {
+                    return NotFound($"Product colour with ID {id} not found.");
+                }
+
+                // ✅ FIXED: Check if any products are using this colour in the many-to-many relationship
+                var productsUsingColor = await dBContext.ProductColorAssignment
+                    .Where(pc => pc.ProductColorId == id)
+                    .CountAsync();
+
+                if (productsUsingColor > 0)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Cannot delete colour '{productColor.ColorName}'. {productsUsingColor} product assignment(s) are still using this colour.",
+                        assignmentCount = productsUsingColor
+                    });
+                }
+
+                // ✅ Safe to delete - no dependencies found
+                dBContext.ProductColor.Remove(productColor);
+                await dBContext.SaveChangesAsync();
+                return Ok(new { message = $"Product colour '{productColor.ColorName}' deleted successfully." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // ====================================================================
+        // ASSIGNMENT OPERATIONS
+        // ====================================================================
+
+        [HttpPost]
+        [Route("AssignColoursToProduct")]
+        public async Task<ActionResult> AssignColoursToProduct(AssignColorsToProductDto assignmentData)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var product = await dBContext.Product.FindAsync(assignmentData.ProductId);
+                if (product == null)
+                    return NotFound("Product not found.");
+
+                foreach (var colourId in assignmentData.ColorIds)
+                {
+                    var exists = await dBContext.ProductColorAssignment
+                        .AnyAsync(pc => pc.ProductId == assignmentData.ProductId && pc.ProductColorId == colourId && pc.IsActive);
+                    
+                    if (!exists)
+                    {
+                        dBContext.ProductColorAssignment.Add(new ProductColorAssignment
+                        {
+                            ProductId = assignmentData.ProductId,
+                            ProductColorId = colourId
+                        });
+                    }
+                }
+                
+                await dBContext.SaveChangesAsync();
+                return Ok("Colours assigned successfully.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        [Route("AssignSizesToProduct")]
+        public async Task<ActionResult> AssignSizesToProduct(AssignSizesToProductDto assignmentData)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var product = await dBContext.Product.FindAsync(assignmentData.ProductId);
+                if (product == null)
+                    return NotFound("Product not found.");
+
+                foreach (var sizeId in assignmentData.SizeIds)
+                {
+                    var exists = await dBContext.ProductSizeAssignment
+                        .AnyAsync(ps => ps.ProductId == assignmentData.ProductId && ps.ProductSizeId == sizeId && ps.IsActive);
+                    
+                    if (!exists)
+                    {
+                        dBContext.ProductSizeAssignment.Add(new ProductSizeAssignment
+                        {
+                            ProductId = assignmentData.ProductId,
+                            ProductSizeId = sizeId
+                        });
+                    }
+                }
+                
+                await dBContext.SaveChangesAsync();
+                return Ok("Sizes assigned successfully.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete]
+        [Route("RemoveSizeFromProduct/{productId}/{sizeId}")]
+        public async Task<ActionResult> RemoveSizeFromProduct(int productId, int sizeId)
+        {
+            try
+            {
+                var assignment = await dBContext.ProductSizeAssignment
+                    .FirstOrDefaultAsync(psa => psa.ProductId == productId && psa.ProductSizeId == sizeId);
+
+                if (assignment == null)
+                    return NotFound("Size assignment not found.");
+
+                assignment.IsActive = false;
+                await dBContext.SaveChangesAsync();
+
+                return Ok("Size removed from product successfully.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete]
+        [Route("RemoveColorFromProduct/{productId}/{colorId}")]
+        public async Task<ActionResult> RemoveColorFromProduct(int productId, int colorId)
+        {
+            try
+            {
+                var assignment = await dBContext.ProductColorAssignment
+                    .FirstOrDefaultAsync(pca => pca.ProductId == productId && pca.ProductColorId == colorId);
+
+                if (assignment == null)
+                    return NotFound("Color assignment not found.");
+
+                assignment.IsActive = false;
+                await dBContext.SaveChangesAsync();
+
+                return Ok("Color removed from product successfully.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // ====================================================================
+        // LEGACY ENDPOINTS FOR BACKWARD COMPATIBILITY
+        // ====================================================================
+
+        [HttpPost]
+        [Route("AssignColoursToProduct/{productId}")]
+        public async Task<ActionResult> AssignColoursToProductLegacy(int productId, [FromBody] List<int> colourIds)
+        {
+            var assignmentData = new AssignColorsToProductDto
+            {
+                ProductId = productId,
+                ColorIds = colourIds
+            };
+            return await AssignColoursToProduct(assignmentData);
+        }
+
+        [HttpPost]
+        [Route("AssignSizesToProduct/{productId}")]
+        public async Task<ActionResult> AssignSizesToProductLegacy(int productId, [FromBody] List<int> sizeIds)
+        {
+            var assignmentData = new AssignSizesToProductDto
+            {
+                ProductId = productId,
+                SizeIds = sizeIds
+            };
+            return await AssignSizesToProduct(assignmentData);
+        }
+
+        [HttpGet]
+        [Route("SearchProducts")]
+        public async Task<ActionResult<List<Product>>> SearchProducts(string query)
+        {
+            try
+            {
+                var products = await dBContext.Product
+                    .Where(p => p.IsActive && (p.ProductName.Contains(query) || p.ProductDescription.Contains(query)))
+                    .ToListAsync();
+                return Ok(products);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // ====================================================================
+        // IMAGE OPERATIONS
+        // ====================================================================
+
+        [HttpGet]
+        [Route("GetProductImage/{fileName}")]
+        public IActionResult GetProductImage(string fileName)
+        {
+            try
+            {
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "products", fileName);
+
+                if (!System.IO.File.Exists(filePath))
+                    return NotFound();
+
+                var fileBytes = System.IO.File.ReadAllBytes(filePath);
+                var contentType = "image/jpeg";
+
+                return File(fileBytes, contentType);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        [HttpPost]
+        [Route("UploadProductImage")]
+        public async Task<ActionResult<string>> UploadProductImage(IFormFile file)
+        {
+            try
+            {
+                if (file == null || file.Length == 0)
+                    return BadRequest("No file uploaded.");
+
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+                var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+                if (!allowedExtensions.Contains(fileExtension))
+                    return BadRequest("Invalid file type. Only images are allowed.");
+
+                if (file.Length > 5 * 1024 * 1024)
+                    return BadRequest("File size too large. Maximum 5MB allowed.");
+
+                var uploadsPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "products");
+                if (!Directory.Exists(uploadsPath))
+                    Directory.CreateDirectory(uploadsPath);
+
+                var fileName = $"{Guid.NewGuid()}{fileExtension}";
+                var filePath = Path.Combine(uploadsPath, fileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(stream);
+                }
+
+                var relativeUrl = $"/uploads/products/{fileName}";
+                return Ok(new { imageUrl = relativeUrl, fileName = fileName });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Error uploading file: {ex.Message}");
+            }
+        }
+
+        [HttpDelete]
+        [Route("DeleteProductImage/{fileName}")]
+        public async Task<ActionResult> DeleteProductImage(string fileName)
+        {
+            try
+            {
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "products", fileName);
+
+                if (System.IO.File.Exists(filePath))
+                {
+                    System.IO.File.Delete(filePath);
+                    return Ok("Image deleted successfully.");
+                }
+
+                return NotFound("Image not found.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Error deleting file: {ex.Message}");
+            }
+        }
+
+    }
+}

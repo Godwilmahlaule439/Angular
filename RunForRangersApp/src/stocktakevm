@@ -1,0 +1,24 @@
+   public class StockTakeVM
+   {
+       [Required]
+       public int ProductId { get; set; }
+
+       [Required]
+       public int ProductColorId { get; set; }
+
+       [Required]
+       public int ProductSizeId { get; set; }
+
+       [Required]
+       [StringLength(100)]
+       public string ProductName { get; set; }
+
+       [Required]
+       [Range(0, int.MaxValue, ErrorMessage = "Quantity must be non-negative")]
+       public int Quantity { get; set; }
+
+       [StringLength(500)]
+       public string? Description { get; set; }
+
+       public string? ImageUrl { get; set; }
+   }

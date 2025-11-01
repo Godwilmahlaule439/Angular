@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunForRangers Admin Dashboard</title>
+  <link rel="stylesheet" href="edit-expenditure.component.html" />
+</head>
+
+<body>
+ <div class="sidebar">
+  <div class="logo">
+    <h1>RunForRangers</h1>
+    <p>Admin</p>
+  </div>
+
+  <nav class="nav-menu">
+    <a href="#" class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📦</span> Products</a>
+    <a href="#" class="nav-item"><span class="nav-icon">👥</span> Users</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📈</span> Reports</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📋</span> Orders</a>
+    <a href="#" class="nav-item"><span class="nav-icon">🎉</span> Events</a>
+    
+    <!-- Active item is now Expenditure -->
+    <a href="#" class="nav-item active"><span class="nav-icon">💰</span> Expenditure</a>
+
+    <div class="nav-section">Pages</div>
+    <a href="#" class="nav-item"><span class="nav-icon">💝</span> Donations</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📅</span> Calendar</a>
+    <a href="#" class="nav-item"><span class="nav-icon">👨‍💼</span> Employees</a>
+    <a href="#" class="nav-item"><span class="nav-icon">📦</span> Inventory</a>
+    <a href="#" class="nav-item"><span class="nav-icon">🚚</span> Delivery</a>
+  </nav>
+
+  <div class="nav-bottom">
+    <a href="#" class="nav-item"><span class="nav-icon">⚙️</span> Settings</a>
+    <a href="#" class="nav-item"><span class="nav-icon">🚪</span> Logout</a>
+  </div>
+</div>
+
+
+  <!-- Main Content -->
+  <div class="container">
+    <h2>Edit Expenditure</h2>
+    <div class="card">
+      <h5>Expenditure Details:</h5>
+
+      <div class="form-group">
+      <label>Expenditure ID:</label>
+      <span>{{ expenditureId }}</span>
+    </div>
+
+    <div class="form-group">
+      <label>Admin:</label>
+      <span>{{ adminName }}</span>
+    </div>
+
+      <form (ngSubmit)="onSubmit()" #expenditureForm="ngForm">
+        <div class="form-group">
+          <label for="reason">Reason:</label>
+          <input
+            type="text"
+            id="reason"
+            name="reason"
+            class="form-control"
+            {(ngModel)}="expenditure.reason"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description:</label>
+          <textarea
+            id="description"
+            name="description"
+            class="form-control"
+            rows="4"
+            {(ngModel)}="expenditure.description"
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="amount">Amount:</label>
+          <input
+            type="number"
+            id="amount"
+            name="amount"
+            class="form-control"
+            {(ngModel)}="expenditure.amount"
+            required
+          />
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+          <button type="submit" class="btn btn-warning" [disabled]="!expenditureForm.form.valid">
+            Save
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="onCancel()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
