@@ -1,0 +1,43 @@
+<!--Nav Bar-->
+<app-nav-bar-default></app-nav-bar-default>
+
+<div class="container">
+  <!-- Email input form -->
+  <div class="forget-password-card" *ngIf="!showCodeInput">
+    <h1 class="title">Forgot Password</h1>
+    <br><br>
+    <form (ngSubmit)="verifyEmail()">
+      <div class="form-group">
+        <label for="email">Email:</label>
+        <br><br>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          [(ngModel)]="email"
+          class="form-input"
+          required
+        />
+      </div>
+      <br><br><br>
+      <button type="submit" class="submit-btn">Send Code</button>
+    </form>
+  </div>
+
+  <!-- Code input form -->
+  <div class="forget-password-card" *ngIf="showCodeInput">
+    <h1 class="title">Enter Verification Code</h1>
+    <p class="subtitle">We've sent a 5-digit code to your email</p>
+    <form (ngSubmit)="onCodeSubmit()">
+      <div class="code-input-group">
+        <input type="text" maxlength="1" class="code-input" name="code1" (input)="onCodeInput($event, 0)" (keydown)="onKeyDown($event, 0)" />
+        <input type="text" maxlength="1" class="code-input" name="code2" (input)="onCodeInput($event, 1)" (keydown)="onKeyDown($event, 1)" />
+        <input type="text" maxlength="1" class="code-input" name="code3" (input)="onCodeInput($event, 2)" (keydown)="onKeyDown($event, 2)" />
+        <input type="text" maxlength="1" class="code-input" name="code4" (input)="onCodeInput($event, 3)" (keydown)="onKeyDown($event, 3)" />
+        <input type="text" maxlength="1" class="code-input" name="code5" (input)="onCodeInput($event, 4)" (keydown)="onKeyDown($event, 4)" />
+      </div>
+      <button type="submit" class="submit-btn" [disabled]="!isCodeComplete()">Verify Code</button>
+      <button type="button" class="back-btn" (click)="goBack()">Back to Email</button>
+    </form>
+  </div>
+</div>

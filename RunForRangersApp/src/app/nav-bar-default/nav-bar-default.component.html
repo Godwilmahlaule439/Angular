@@ -1,0 +1,145 @@
+<header>
+  <div class="logo-container">
+    <a href="#" class="logo" (click)="navigateTHome()">RR</a>
+  </div>
+
+  <!-- Navigation - Centered -->
+  <nav>
+    <ul>
+      <li><a [class.active]="isRouteActive('/home')" (click)="navigateTHome()">Home</a></li>
+      <li><a [class.active]="isRouteActive('/about')" (click)="navigateToAbout()">About</a></li>
+      <li><a [class.active]="isRouteActive('/events-page')" (click)="navigateToEvents()">Events</a></li>
+      <li><a [class.active]="isRouteActive('/help-section')" (click)="navigateYToHelp()">Help</a></li>
+      <li><a [class.active]="isRouteActive('/shop')" (click)="navigateToShop()">Shop</a></li>
+      
+      <!-- Runner Registration (only show for runners or guests) -->
+      <li *ngIf="currentUser?.roleId !== 2 || !isUserLoggedIn()">
+        <a [class.active]="isRouteActive('/runners/register')" (click)="navigateToRegisterToRun()">
+          Runner Registration
+        </a>
+      </li>
+      
+      <!-- Milestone (only show for runners) -->
+      <li *ngIf="currentUser?.roleId === 2">
+        <a [class.active]="isRouteActive('/runner-milestone')" (click)="navigateToRunnerMilestone()">
+          Milestone
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Auth buttons or User Profile with Cart -->
+  <div class="right-nav">
+    <!-- Cart Icon -->
+    <div class="cart-container" 
+         (mouseenter)="showCartHover()" 
+         (mouseleave)="hideCartHover()"
+         (click)="navigateToCart()">
+      
+      <div class="cart-icon">
+        
+        <span class="cart-badge" *ngIf="getCartItemCount() > 0">
+          {{ getCartItemCount() }}
+        </span>
+      </div>
+
+      <!-- Cart Dropdown -->
+      <div class="cart-dropdown" 
+           *ngIf="showCartDropdown"
+           [@slideInDown]>
+        
+        <!-- Cart Header -->
+        <div class="cart-dropdown-header">
+          <h3>Shopping Cart ({{ getCartItemCount() }} items)</h3>
+        </div>
+
+        <!-- Cart Items -->
+        <div class="cart-dropdown-items">
+          <div *ngFor="let item of cartItems; let last = last" class="cart-item-preview">
+            <div class="cart-item-image">
+              <img [src]="getCartItemProductImage(item)" 
+                   [alt]="getCartItemProductName(item)"
+                   *ngIf="getCartItemProductImage(item); else noImage">
+              <ng-template #noImage>
+                <div class="no-image-placeholder"></div>
+              </ng-template>
+            </div>
+            
+            <div class="cart-item-details">
+              <div class="cart-item-name">{{ getCartItemProductName(item) }}</div>
+              
+              <div class="cart-item-variants" *ngIf="getCartItemColorName(item) || getCartItemSizeName(item)">
+                <span *ngIf="getCartItemColorName(item)">Color: {{ getCartItemColorName(item) }}</span>
+                <span *ngIf="getCartItemSizeName(item)"> | Size: {{ getCartItemSizeName(item) }}</span>
+              </div>
+              
+              <div class="cart-item-pricing">
+                <span class="cart-item-quantity">{{ item.quantity }}x</span>
+                <span class="cart-item-price">R{{ item.price | number:'1.2-2' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty Cart -->
+          <div class="cart-empty" *ngIf="cartItems.length === 0">
+            <div class="empty-cart-message">
+              <p>Your cart is empty</p>
+              <span>Add some products to get started!</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cart Footer -->
+        <div class="cart-dropdown-footer" *ngIf="cartItems.length > 0">
+          <div class="cart-total">Total: R{{ getCartTotal() | number:'1.2-2' }}</div>
+          <button class="btn-view-cart" (click)="navigateToCart()">
+            View Cart & Checkout
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auth buttons or User Profile -->
+    <div *ngIf="!isUserLoggedIn(); else userProfile">
+      <button class="btn" (click)="navigateToSignIn()">Sign In</button>
+      <button class="btn" (click)="navigateToRegister()">Register</button>
+    </div>
+
+    <!-- User Profile -->
+    <ng-template #userProfile>
+      <div class="user-profile-container" 
+           (mouseenter)="showUserDropdown()" 
+           (mouseleave)="hideUserDropdown()"
+           (click)="showUserDropdown()">
+        
+        <div class="user-profile-summary">
+          <div class="user-image-container" *ngIf="getProfileImageSrc(); else avatarFallback">
+            <img [src]="getProfileImageSrc()" 
+                 [alt]="'Profile picture of ' + currentUser.firstName"
+                 class="user-image">
+          </div>
+          
+          <ng-template #avatarFallback>
+            <div class="user-avatar-fallback">
+              {{ getInitials(currentUser.firstName, currentUser.surname) }}
+            </div>
+          </ng-template>
+          
+          <span class="user-name">{{ currentUser.firstName }}</span>
+        </div>
+      </div>
+
+      <!-- User Dropdown -->
+      <div class="dropdown-menu" *ngIf="showDropdown">
+        <div class="dropdown-item" (click)="openEditProfile()">
+          <span class="dropdown-icon">👤</span>
+          Profile
+        </div>
+        <div class="dropdown-item" (click)="logout()">
+          <span class="dropdown-icon">🚪</span>
+          Logout
+        </div>
+      </div>
+    </ng-template>
+  </div>
+</header>
